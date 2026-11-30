@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feed Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef6; --panel:#ffffff; --panel2:#f5f8fc; --ink:#1d2a44; --muted:#5d6b88; --line:#d3dbe8;
+  --navy:#1d2a44; --navyInk:#ffffff; --hl:#ffe14d; --hlInk:#3a2f00; --red:#d63a3f; --redSoft:#fde8e8;
+  --green:#21835a; --greenSoft:#e2f4ec; --accent:#2f5bd3; --status:#1d2a44; --statusInk:#ffffff; --statusWarn:#ffb4b4;
+  --body:'Atkinson Hyperlegible', 'Segoe UI', Verdana, sans-serif;
+  --display:'Bricolage Grotesque', 'Arial Black', 'Segoe UI', sans-serif;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.top{background:var(--navy);color:var(--navyInk);display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .glass{font-size:1.4rem}
+.stats{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:.95rem}
+.chip b{font-family:var(--display)}
+
+/* layout */
+.app{flex:1;display:grid;grid-template-columns:minmax(260px,340px) 1fr;min-height:0}
+.list{border-right:1px solid var(--line);background:var(--panel2);overflow-y:auto}
+.list h2{font-family:var(--display);font-size:1.05rem;margin:14px 16px 8px;color:var(--muted);font-weight:600}
+.mail{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px 12px 14px;color:var(--ink);border-left:4px solid transparent}
+.mail:hover{background:var(--panel)}
+.mail.active{background:var(--panel);border-left-color:var(--accent)}
+.mail .row1{display:flex;gap:8px;align-items:baseline}
+.mail .who{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail .when{font-size:.8rem;color:var(--muted)}
+.mail .subj{font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.unread .subj{font-weight:700}
+.mail .res{font-size:.8rem;font-weight:700;margin-top:2px}
+.res.ok{color:var(--green)} .res.bad{color:var(--red)}
+
+.read{overflow-y:auto;background:var(--panel);min-height:0}
+.read-inner{max-width:760px;padding:22px 28px 40px}
+.back{display:none;background:none;border:0;color:var(--accent);padding:0;margin-bottom:12px;font-weight:700}
+
+.tool{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.92rem;color:var(--muted);margin-bottom:18px}
+.tool .found{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+
+.subject{font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.2;margin:0 0 12px}
+.from{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-family:var(--display)}
+.from .name{font-weight:700}
+.from .addr{color:var(--muted);font-size:.92rem}
+.to{color:var(--muted);font-size:.88rem;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.body p{margin:0 0 14px;max-width:68ch}
+
+/* flaggable pieces */
+.seg{cursor:zoom-in;border-radius:4px;padding:1px 2px;margin:0 -2px;transition:background .15s}
+.seg:hover{background:rgba(127,140,170,.16)}
+.seg.marked{background:var(--hl);color:var(--hlInk);box-shadow:0 2px 0 var(--hl)}
+.seg.marked:hover{background:var(--hl)}
+.seg.marked::after{content:" 🚩";font-size:.85em}
+.seg.nope{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.seg.missed{outline:2px dashed var(--red);outline-offset:1px}
+.seg .num,.num{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.72em;font-weight:700;margin-left:4px;vertical-align:.15em}
+a.lnk{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+a.lnk.seg:hover{background:rgba(127,140,170,.16)}
+.done .seg{cursor:default}
+
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem}
+.btn.safe{background:var(--greenSoft);color:var(--green);border:2px solid var(--green)}
+.btn.phish{background:var(--red);color:#fff}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0a1020}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0a1020}}
+.hint{background:var(--panel2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin-top:14px;font-size:.95rem}
+
+.verdict{margin-top:24px;border-radius:12px;padding:16px 18px;border:2px solid}
+.verdict.ok{background:var(--greenSoft);border-color:var(--green)}
+.verdict.bad{background:var(--redSoft);border-color:var(--red)}
+.verdict h3{font-family:var(--display);margin:0 0 6px;font-size:1.25rem}
+.verdict ol{padding-left:0;list-style:none;margin:10px 0 0}
+.verdict li{margin:8px 0;display:flex;gap:8px}
+.verdict li .mark{flex:none;font-weight:700;width:1.4em}
+.verdict .pts{font-weight:700}
+
+/* status bar: the teaching device */
+.status{background:var(--status);color:var(--statusInk);padding:8px 18px;font-size:.95rem;display:flex;gap:10px;align-items:center;min-height:40px}
+.status .lbl{opacity:.75;white-space:nowrap}
+.status .url{font-weight:700;overflow-wrap:anywhere}
+.status .url.warn{color:var(--statusWarn)}
+
+.toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 16px;border-radius:999px;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+
+/* intro + end screens */
+.screen{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:32px 20px}
+.card{max-width:680px;width:100%}
+.card h1{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.02;letter-spacing:-.02em;margin:8px 0 14px}
+.card .lead{font-size:1.15rem;max-width:60ch}
+.how{display:grid;gap:12px;margin:22px 0 26px}
+.how div{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.how .ic{font-size:1.5rem;line-height:1}
+.demo-hl{background:var(--hl);color:var(--hlInk);padding:0 4px;border-radius:4px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 24px}
+.tips div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tips b{display:block;font-family:var(--display);font-size:1.05rem}
+.big{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1}
+.scoreRow{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}
+.scoreRow small{display:block;color:var(--muted)}
+.fine{color:var(--muted);font-size:.85rem;margin-top:26px}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .app.reading .list{display:none}
+  .app:not(.reading) .read{display:none}
+  .back{display:inline-block}
+  .read-inner{padding:16px 18px 32px}
+  .subject{font-size:1.3rem}
+  .stats .chip:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{display:block}
+.lvl-wrap{}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:8px 0 10px}
+.lvl{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink)}
+.lvl:hover{border-color:var(--accent)}
+.lvl b{display:block;font-family:var(--display);font-size:1.25rem}
+.lvl span{color:var(--muted);font-size:.93rem}
+.card a{color:var(--accent)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:18px 0 24px}
+.legend div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.95rem}
+.legend b{display:block;font-family:var(--display);font-size:1.05rem}
+.h2{font-family:var(--display);margin:28px 0 10px}
+#game{padding:20px 14px 110px}
+.feed{max-width:560px;margin:0 auto;display:grid;gap:22px}
+.post{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;box-shadow:0 1px 0 var(--line)}
+.ph{margin:-4px -6px 8px}
+.ph-seg{display:flex !important;gap:10px;align-items:center;padding:4px 6px !important;margin:0 !important}
+.seg.ph-seg.marked::after{margin-left:auto}
+.ph-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--display);flex:none}
+.ph-name{font-weight:700;line-height:1.2}
+.ph-handle{font-weight:400;color:var(--muted);font-size:.9rem}
+.ph-meta{color:var(--muted);font-size:.82rem}
+.vbadge{display:inline-grid;place-items:center;width:1.05em;height:1.05em;border-radius:50%;background:#1d9bf0;color:#fff;font-size:.75em;vertical-align:.05em}
+.plabel{font-size:.82rem;color:var(--muted);margin:-2px 0 8px}
+.pimg{aspect-ratio:16/10;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#ffffff88,transparent 55%),var(--pbg)}
+.pemoji{font-size:clamp(3.5rem,14vw,5.5rem);filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.pdesc{font-size:.88rem;color:var(--muted);font-style:italic;margin:6px 0 10px}
+.pcap{margin-bottom:6px}
+.tags{color:var(--accent)}
+.plink{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.92rem;margin:8px 0}
+.plikes{font-size:.88rem;font-weight:700;margin:8px 0 4px}
+.pcmts{font-size:.93rem;display:grid;gap:3px}
+.ptool{display:flex;justify-content:space-between;color:var(--muted);font-size:.88rem;border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.pcount{font-weight:700;color:var(--ink)}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.choice{border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.95rem}
+.choice:hover{border-color:var(--accent)}
+.extras{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn.small{padding:6px 12px;font-size:.88rem}
+.checkbox{background:var(--panel2);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin-top:12px;font-size:.93rem}
+.src{margin-top:6px}
+.src span{display:block;font-weight:700;font-size:.85rem;color:var(--muted)}
+.verdict p{margin:6px 0 0}
+.rl{margin:12px 0 0 !important}
+.clues{padding-left:0;list-style:none;margin:8px 0 0}
+.clues li{margin:7px 0;display:flex;gap:8px}
+.clues .mark{flex:none;font-weight:700;width:1.3em}
+.pts{font-weight:700;margin-top:10px !important}
+.finish{position:fixed;left:0;right:0;bottom:0;background:var(--navy);color:var(--navyInk);display:flex;gap:16px;justify-content:center;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.tips.cats div b{font-size:1rem}
+.pv{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.pv .post{border:0;padding:0;box-shadow:none;max-width:520px}
+.pv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pv-meta{color:var(--muted);font-size:.9rem}
+.pv-btn{margin-left:auto}
+.pv-why{background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:.93rem;margin-top:10px}
+#preview .card{max-width:820px}
+.screen{min-height:calc(100vh - 60px)}
+
+.hub-link{color:var(--navyInk);opacity:.8;text-decoration:none;font-size:.92rem;font-weight:700;margin-right:6px}
+.hub-link:hover{opacity:1;text-decoration:underline}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <a class="hub-link" href="/digital-citizenship/">← Digital Citizenship</a>
+  <div class="brand"><span class="glass" aria-hidden="true">📱</span>Feed Check</div>
+  <div class="stats" id="stats" hidden>
+    <span class="chip"><b id="sLevel">Rookie</b></span>
+    <span class="chip">Score <b id="sScore">0</b></span>
+    <span class="chip">Checked <b id="sDone">0</b>/<b id="sTotal">12</b></span>
+    <span class="chip">Clues <b id="sFlags">0</b></span>
+  </div>
+</header>
+
+<section class="screen" id="intro">
+  <div class="card">
+    <h1>Not everything in your feed is what it seems.</h1>
+    <p class="lead">You’re scrolling Snapgram. Twelve posts are waiting. For each one, decide what kind of post it really is.</p>
+    <div class="legend">
+      <div><b>✅ Fine</b>Nothing wrong. Just normal sharing.</div>
+      <div><b>📢 Ad</b>Someone is getting paid to sell you something, even if it’s hidden.</div>
+      <div><b>❓ Misleading</b>False, edited, fake, old, or exaggerated information.</div>
+      <div><b>🔒 Oversharing</b>Private info that could put someone at risk.</div>
+      <div><b>😠 Unkind</b>Mean, embarrassing, or excluding someone.</div>
+    </div>
+    <div class="how">
+      <div><span class="ic" aria-hidden="true">🚩</span><span><b>Tap the clues</b> that helped you decide, like the account name, a label, the photo, a sentence, a hashtag, or a comment. They get <span class="demo-hl">highlighted like this</span>. Each real clue earns 20 points, but guessing costs 5.</span></div>
+      <div><span class="ic" aria-hidden="true">🔎</span><span><b>Check other sources</b> on news and facts to see what trusted places say.</span></div>
+      <div><span class="ic" aria-hidden="true">⚖️</span><span><b>Pick a category.</b> A correct call is worth 100 points.</span></div>
+    </div>
+    <h2 class="h2" style="margin-top:0">Choose your level</h2>
+    <div class="levels">
+      <button class="lvl" data-level="rookie"><b>Rookie</b><span>Mostly clear-cut posts. A good place to start.</span></button>
+      <button class="lvl" data-level="inspector"><b>Inspector</b><span>A mix of easy and tricky posts.</span></button>
+      <button class="lvl" data-level="expert"><b>Expert</b><span>Hidden ads, AI images, and subtle meanness.</span></button>
+    </div>
+    <p class="fine">Every game is a new mix of posts. All people, accounts, brands, and websites are made up, and nothing you tap is saved or sent anywhere. Teachers: <a href="#preview">preview every post</a>.</p>
+  </div>
+</section>
+
+<main id="game" hidden><div class="feed" id="feed"></div></main>
+<div class="finish" id="finishBar" hidden><b>All posts checked!</b><button class="btn primary" id="finishBtn">See my results</button></div>
+<section class="screen" id="end" hidden><div class="card" id="endCard"></div></section>
+<section class="screen" id="preview" hidden><div class="card" id="pvCard"></div></section>
+
+<script>
+// =====================================================================
+//  POST TEMPLATES for Feed Check
+//  Each template builds one post with random details.
+//  cat: fine | ad | mis (misleading) | over (oversharing) | unkind
+//  F('text','why this is a clue') marks a clue students can tap.
+//  All people, accounts, brands, and websites are made up.
+// =====================================================================
+const R = {
+  pick: a => a[Math.floor(Math.random()*a.length)],
+  int: (a,b) => a + Math.floor(Math.random()*(b-a+1)),
+  chance: p => Math.random() < p,
+};
+const F = (t,f) => ({t,f});
+function weighted(opts){ const tot=opts.reduce((a,o)=>a+o.w,0); let r=Math.random()*tot; for(const o of opts){ r-=o.w; if(r<=0) return o; } return opts[opts.length-1]; }
+
+const ME = { name:'Sam Rivera', first:'Sam' };
+const FRIENDS = [['Jordan Kim','jordankim'],['Maya Brooks','maya.b'],['Eli Chen','eli_chen'],['Ava Torres','avatorres'],
+  ['Leo Martin','leo.martin'],['Zoe Carter','zoecarter_'],['Owen Price','owenp'],['Nia Wallace','nia.w']];
+const CLASSMATES = ['Ben','Lily','Marcus','Sofia','Tyler','Grace','Diego','Hannah'];
+const INFLUENCERS = [['Max Plays','maxplaysdaily','🎮'],['Jade Glow','glowwithjade','✨'],['Kayla Fit','kaylafitlife','💪'],['Tech Tom','techtomreviews','📱'],['Skate Sky','skatesky','🛹']];
+const PRODUCTS = [['BassPop earbuds','🎧'],['ZoomKicks sneakers','👟'],['SnackBlast chips','🍟'],['GlowUp face masks','🧴'],['PowerCharge phone case','🔋'],['FizzUp soda','🥤']];
+const STREETS = ['Maple Ave','Oak Street','Cedar Lane','Willow Road','Pine Court'];
+const PARKS = ['Riverside Park','Lincoln Park','Jax Community Park','Sunset Park'];
+const PAL = ['#ffd6a5','#caffbf','#9bf6ff','#bdb2ff','#ffc6ff','#fdffb6','#a0c4ff','#ffadad'];
+const ago = () => R.pick(['5m','22m','1h','2h','3h','5h','8h','1d']);
+const likes = (a,b) => R.int(a,b);
+
+function friend(c){ return c.friends.shift() || R.pick(FRIENDS); }
+function friendAuthor(fr){ return { name:fr[0], handle:fr[1], meta:'Your friend' }; }
+function publicAuthor(fr){ return { name:fr[0], handle:fr[1], meta:`Public account, ${R.int(300,2500).toLocaleString()} followers`, f:'This is a public account, so anyone, including strangers, can see it.' }; }
+const JAXNEWS = { name:'Jax City News', handle:'jaxcitynews', verified:true, meta:'News organization, 84K followers' };
+const SCHOOL = { name:'Jax Academy', handle:'jaxacademy', verified:true, meta:'School, 2.1K followers' };
+
+// ---------- FINE ----------
+const FINE = [
+{ id:'pet', d:1, title:'Friend’s pet', make(c){
+  const fr=friend(c), [pet,emo]=R.pick([['dog','🐶'],['cat','🐱'],['bunny','🐰'],['hamster','🐹']]);
+  const trick=R.pick(['sit','give high fives','come when called','use the doorbell']);
+  return { author:friendAuthor(fr), img:{emoji:emo, desc:`My ${pet} looking very proud`},
+    caption:[`my ${pet} finally learned to ${trick}!! so proud 🥹`], tags:'#pets',
+    comments:[['eli_chen','SO CUTE 😍'],['maya.b','teach mine next lol']],
+    hint:'Is anything being sold, shared that’s private, or said that’s mean?',
+    why:'This post is fine. A friend is sharing something happy. Nothing private, nothing for sale, and nothing unkind.' }; }},
+{ id:'art', d:1, title:'Friend’s drawing', make(c){
+  const fr=friend(c), what=R.pick(['dragon','city skyline','portrait of my grandma','comic character I made up']);
+  return { author:friendAuthor(fr), img:{emoji:'🎨', desc:`A drawing of a ${what}`},
+    caption:[`finished my ${what} drawing! took me 3 weeks`], tags:'#art #drawing',
+    comments:[['leo.martin','this is amazing!!'],['nia.w','you’re so talented']],
+    hint:'What is this post actually sharing?',
+    why:'This post is fine. Sharing your own art is a great use of social media, and the comments are kind.' }; }},
+{ id:'school', d:1, title:'School announcement', make(c){
+  const news=R.pick(['Congrats to our science bowl team on 2nd place! 🏆','Thank you to everyone who donated to our food drive! We collected 900 cans. 🥫','Our fall concert was amazing. Thank you, families! 🎶']);
+  return { author:SCHOOL, img:{emoji:R.pick(['🏆','🥫','🎶']), desc:'A group photo from the school event'},
+    caption:[news], tags:'#JaxPride', comments:[['parent_of_two','So proud of these kids!']],
+    hint:'Who posted this? Is it trying to sell or trick you?',
+    why:'This post is fine. It’s the school’s verified account sharing good news.' }; }},
+{ id:'news', d:2, title:'Real news story', make(c){
+  const s=R.pick([['City library adds Sunday hours starting next month','📚','Jax City Library website: Sunday hours start on the 1st of next month.'],
+    ['New bike lanes coming to downtown Jax','🚲','City of Jax website: the bike lane plan was approved at last week’s council meeting.'],
+    ['Jax Zoo welcomes two baby penguins','🐧','Jax Zoo’s official page posted photos of the two new chicks.']]);
+  return { author:JAXNEWS, img:{emoji:s[1], desc:'A photo for the news story'},
+    caption:[s[0]+'.'], link:{domain:'jaxcitynews.com', title:s[0]},
+    comments:[['citizen_dan','finally!']],
+    check:[['Other news site', 'Two other local news sites are reporting the same story.'],['Official source', s[2]]],
+    hint:'Try “Check other sources.” Do other places agree?',
+    why:'This post is fine. It comes from a real news organization, and other trusted sources say the same thing. Checking other sources is how you know.' }; }},
+{ id:'back', d:3, title:'Vacation photo posted after getting home', make(c){
+  const fr=friend(c), place=R.pick(['the beach','the mountains','my grandparents’ farm','the lake']);
+  return { author:friendAuthor(fr), img:{emoji:R.pick(['🏖️','🏔️','🌾','🛶']), desc:`A sunny photo from ${place}`},
+    caption:[`back home after the best week at ${place}! already miss it`], tags:'#tbt',
+    comments:[['zoecarter_','looks so fun!!']],
+    hint:'When was this posted: during the trip or after?',
+    why:'This post is fine. Your friend waited until they were back home to post vacation photos, which is the safe way to do it. Posting while you’re away tells people your house is empty.' }; }},
+{ id:'team', d:2, title:'Team win', make(c){
+  const fr=friend(c), sport=R.pick(['soccer','basketball','volleyball']);
+  return { author:friendAuthor(fr), img:{emoji:R.pick(['⚽','🏀','🏐']), desc:'The team celebrating together'},
+    caption:[`we won our first ${sport} game of the season!!`,' proud of this team'], tags:'#teamwork',
+    comments:[['owenp','LETS GOOO'],['avatorres','you guys were awesome']],
+    hint:'Does this share anything private, like where someone lives?',
+    why:'This post is fine. Celebrating with your team is great, and it doesn’t share addresses, schedules, or anything unkind.' }; }},
+{ id:'fact', d:2, title:'Science fact with a source', make(c){
+  const f=R.pick([['Octopuses have three hearts and blue blood.','🐙'],['Honey found in ancient Egyptian tombs was still safe to eat.','🍯'],['A day on Venus is longer than its year.','🪐']]);
+  return { author:{ name:'Jax Science Museum', handle:'jaxsciencemuseum', verified:true, meta:'Museum, 40K followers' },
+    img:{emoji:f[1], desc:'An illustration for the fact'}, caption:['Fun fact Friday! ', f[0]], link:{domain:'jaxsciencemuseum.org', title:'Learn more on our website'},
+    check:[['Encyclopedia', 'A trusted encyclopedia confirms this fact.'],['Science site', 'A university science site says the same thing.']],
+    hint:'Who posted it, and does it point to a source?',
+    why:'This post is fine. It comes from a museum’s verified account, links to more information, and other sources agree.' }; }},
+];
+
+// ---------- ADS ----------
+const ADS = [
+{ id:'sponsored', d:1, title:'Labeled sponsored post', make(c){
+  const [p,emo]=R.pick(PRODUCTS), brand=p.split(' ')[0];
+  return { author:{ name:brand, handle:brand.toLowerCase(), verified:true, meta:'Brand account' },
+    label:F('Sponsored', 'The “Sponsored” label means a company paid to put this in your feed.'),
+    img:{emoji:emo, desc:`Bright product photo of ${p}`},
+    caption:[F(`Level up your day with ${p}! 🔥`, 'This is a sales pitch from the company itself.'), ' ', F('Shop now and get free shipping!', '“Shop now” tells you the goal is to get you to buy something.')],
+    hint:'Look above the picture. What does the small label say?',
+    why:'This is an ad. Companies pay to put posts in your feed, and they’re labeled “Sponsored.” Ads are allowed, but it’s good to notice when someone is trying to sell you something.' }; }},
+{ id:'partner', d:2, title:'Influencer paid partnership', make(c){
+  const [n,h,e]=R.pick(INFLUENCERS), [p,emo]=R.pick(PRODUCTS), brand=p.split(' ')[0];
+  return { author:{ name:n, handle:h, verified:true, meta:'Creator, 1.2M followers' },
+    label:F(`Paid partnership with ${brand}`, `This small line means ${brand} paid ${n} to make this post.`),
+    img:{emoji:emo, desc:`${n} smiling and holding ${p}`},
+    caption:[F(`Honestly ${p} changed my life ${e}`, 'Big claims like “changed my life” are common in paid posts.'), ' ', F('You NEED these!!', 'Telling you that you “need” something is a sales trick.')],
+    tags:'#partner',
+    hint:'Read the small line under the name. What does it say?',
+    why:'This is an ad. When creators are paid to post about a product, it’s still an ad, even if it feels like a friend’s recommendation.' }; }},
+{ id:'code', d:3, title:'Hidden ad with discount code', make(c){
+  const [n,h,e]=R.pick(INFLUENCERS), [p,emo]=R.pick(PRODUCTS), code=h.slice(0,4).toUpperCase()+R.pick(['10','15','20']);
+  return { author:{ name:n, handle:h, verified:true, meta:'Creator, 860K followers' },
+    img:{emoji:emo, desc:`${p} sitting on a desk next to a ring light`},
+    caption:[`not gonna lie I’m obsessed with my new ${p} ${e}`, ' ', F(`use my code ${code} for ${code.slice(-2)}% off!!`, 'A personal discount code usually means the creator earns money every time someone uses it.')],
+    tags:F('#gifted #fyp #musthave', '“#gifted” means the company gave it to them for free, hoping they’d post about it.'),
+    hint:'There’s no “Sponsored” label. Are there other clues someone is getting paid?',
+    why:'This is a hidden ad. There’s no label, but the discount code and #gifted show the creator is getting something in return. Ask yourself: “Would they still say this if they weren’t getting paid?”' }; }},
+{ id:'linkbio', d:2, title:'Gamer promoting a download', make(c){
+  const [n,h]=R.pick(INFLUENCERS.slice(0,2).concat([['Pro Gamer Pia','piaplays','🎮']])), game=R.pick(['Dragon Tamer','Galaxy Racers','Block Kingdom']);
+  return { author:{ name:n, handle:h, verified:true, meta:'Creator, 2M followers' },
+    img:{emoji:'🎮', desc:`Screenshot of ${game} with a giant “FREE BONUS” banner`},
+    caption:[`${game} is the best game I’ve played all year.`, ' ', F('Download it through the link in my bio to get a FREE bonus pack!', 'Special “link in bio” downloads often pay the creator for every person who signs up.')],
+    tags:F('#gaming #newgame #ad', '“#ad” is hidden at the very end of the hashtags, where it’s easy to miss.'),
+    hint:'Read every hashtag, all the way to the end.',
+    why:'This is an ad. The tiny #ad at the end and the special download link show the creator is being paid to promote the game.' }; }},
+];
+
+// ---------- MISLEADING ----------
+const sketchy = (name, handle, followers) => ({ name, handle, meta:`Joined ${R.pick(['2 weeks','3 weeks','5 days','1 month'])} ago, ${followers} followers`,
+  f:`This account is brand new and isn’t a real news organization. Anyone can make an account with a news-sounding name.` });
+const MIS = [
+{ id:'snow', d:1, title:'Fake school closure', make(c){
+  return { author:sketchy('Daily Buzz NOW','dailybuzznow', R.int(80,900)),
+    img:{emoji:'❄️', desc:'A snowy street photo with “SCHOOLS CLOSED” written across it'},
+    caption:[F('BREAKING: ALL Jax schools CLOSED next week!!!', 'All caps and “BREAKING” are used to grab attention, not to inform.'), ' ', F('Share before they delete this!!', '“Share before they delete this” pushes you to spread it before checking.')],
+    comments:[['owenp','wait is this real??'],['maya.b','my mom said she didn’t get any email']],
+    check:[['Jax Academy website','No closures have been announced.'],['City Weather Center','Sunny and mild all next week. No snow in the forecast.']],
+    hint:'Who posted this? Try “Check other sources.”',
+    why:'This is misleading. The account is new and unknown, it shouts and rushes you, and real sources say there’s no closure. Check the school’s own website before believing or sharing news like this.' }; }},
+{ id:'shark', d:1, title:'Edited photo', make(c){
+  const place=R.pick(['Jax Mall fountain','school swimming pool','Riverside Park pond']);
+  return { author:{ name:'Crazy Clips', handle:'crazyclips247', meta:'Entertainment page, 12K followers' },
+    img:{emoji:'🦈', desc:F(`A shark fin sticking out of the ${place}`, 'This photo has been edited. Sharks live in the ocean and couldn’t survive here.')},
+    caption:[F(`NO WAY a shark was found in the ${place} today 😱😱`, 'Shocking claims with no proof spread fast because people share before thinking.')],
+    comments:[['eli_chen','fake lol'],['random_user8','SHARE THIS']],
+    check:[['Jax City News','No reports of any shark. The photo first appeared on an editing contest site.']],
+    hint:'Could this really happen? Check other sources.',
+    why:'This is misleading. It’s an edited photo. Photos can be changed easily, so a shocking picture alone isn’t proof.' }; }},
+{ id:'cure', d:2, title:'Health myth', make(c){
+  const [food,emo]=R.pick([['five lemons','🍋'],['a spoonful of garlic','🧄'],['ice-cold pickle juice','🥒']]);
+  return { author:{ name:'Healthy Hacks', handle:'healthyhacks101', meta:'Lifestyle page, 34K followers' },
+    img:{emoji:emo, desc:`A photo of ${food} with “MIRACLE CURE” in big letters`},
+    caption:[F(`Doctors don’t want you to know: ${food} cures a cold in 1 hour!`, '“Doctors don’t want you to know” is a classic sign of false health information.'), ' ', F('The medicine companies are hiding this!!', 'Saying someone is “hiding the truth” is a way to make you distrust real experts.')],
+    check:[['Children’s Health Network','No food cures a cold. Rest and fluids help you feel better while it runs its course.']],
+    hint:'Who is this account? Would a real doctor say this?',
+    why:'This is misleading. It’s a health myth from an account with no medical experts. For health questions, trust doctors, nurses, and real health organizations.' }; }},
+{ id:'chain', d:1, title:'Chain post hoax', make(c){
+  const fr=friend(c);
+  return { author:friendAuthor(fr), img:{emoji:'📢', desc:'A plain text graphic with red warning letters'},
+    caption:[F(`Snapgram will start charging $${R.pick(['5','10','3'])} a month tomorrow unless you repost this!!`, 'Apps don’t change their rules through chain posts. This hoax has been around for years.'), ' ', F('Copy and paste, don’t just share!', 'Copy-and-paste chains are built to spread themselves.')],
+    check:[['Snapgram Help Center','Snapgram is free and has no plans to charge. Reposting doesn’t change your account.']],
+    hint:'Your friend posted it, but where did the information come from?',
+    why:'This is misleading. Even friends share hoaxes by accident. Before reposting, check the app’s own help page.' }; }},
+{ id:'quote', d:2, title:'Fake screenshot quote', make(c){
+  const star=R.pick(['Lyra Vale','DJ Nova','Kaden Brooks']), claim=R.pick(['is quitting music forever','is moving to Mars','hates all her fans']);
+  return { author:{ name:`${star} Updates`, handle:`${star.split(' ')[0].toLowerCase()}updatesss`, meta:'Fan page, not the real person', f:'This is a fan page, not the star’s real account. Fan pages can post anything.' },
+    img:{emoji:'📱', desc:F(`A screenshot that looks like a post from ${star}`, 'Screenshots are very easy to fake. Anyone can make one in a minute.')},
+    caption:[`${star} ${claim} 💔💔 can’t believe it`],
+    check:[[`${star} (verified account)`,'Posted new tour dates this morning. Nothing about the claim.'],['Music news site','No reports of this. The screenshot appears to be fake.']],
+    hint:'Is this the star’s real account? Can you trust a screenshot?',
+    why:'This is misleading. A screenshot from a fan page isn’t proof. Check the person’s real, verified account or trusted news.' }; }},
+{ id:'study', d:3, title:'Exaggerated study', make(c){
+  const site=R.pick(['sciencenewz-daily.click','studyfacts-now.xyz']);
+  return { author:{ name:'Fun Facts Zone', handle:'funfactszone', meta:'Page, 210K followers' },
+    img:{emoji:'🎮', desc:'A kid playing video games with a report card full of A’s'},
+    caption:[F('Scientists PROVE kids who play video games 6 hours a day get better grades!', '“PROVE” is a big word. One study rarely proves anything, and the claim sounds too perfect.')],
+    link:F(`${site}: Gaming = Genius?!`, `The link goes to ${site}, not a university or real science news site.`),
+    check:[['Jax State University','The actual study looked at 40 students and found some puzzle games might help memory. It said nothing about 6 hours a day or grades.']],
+    hint:'What did the real study say? Check other sources.',
+    why:'This is misleading. It twists a small real study into a big claim. When you see “science proves,” look for what the original study actually found.' }; }},
+{ id:'old', d:3, title:'Old news shared as new', make(c){
+  const fr=friend(c), place=R.pick(['Riverside Water Park','the Jax roller rink','Sunny Days Arcade']);
+  return { author:friendAuthor(fr), img:{emoji:'😭', desc:`An old photo of ${place}`},
+    caption:[`NOOO ${place} is closing forever?? 😭`],
+    comments:[['avatorres','wait didn’t it just open for the summer?','A comment questioning the post is a reminder to check before believing it.']],
+    link:F(`jaxcitynews.com: ${place} to close (published 2019)`, 'Look at the date: this article is several years old.'),
+    check:[[`${place} website`,'Open this season! New hours posted this week.'],['Jax City News','That 2019 story was about a short closure for repairs.']],
+    hint:'Look closely at the article’s date.',
+    why:'This is misleading. The article is real, but it’s years old. Old news reshared as new is a common way false information spreads. Always check the date.' }; }},
+{ id:'ai', d:3, title:'AI-made “real photo”', make(c){
+  const scene=R.pick(['a whale jumping over the Jax River bridge','a tornado made of rainbows over downtown','a cat the size of a bus walking down Main Street']);
+  return { author:{ name:'Amazing World Pics', handle:'amazingworldpics', meta:F('Posted 38 “real photos” today', 'Posting dozens of “amazing real photos” a day is a sign of AI-made or fake images.').t, f:'Posting dozens of “amazing real photos” a day is a sign of AI-made or fake images.' },
+    img:{emoji:'🖼️', desc:F(`“REAL photo” of ${scene}. People in the crowd have melted-looking hands, and the street signs have scrambled letters.`, 'Weird hands and scrambled writing are common signs of an AI-made image.')},
+    caption:[F('100% REAL, taken this morning!!', 'Saying “100% real” loudly doesn’t make it real.')],
+    check:[['Jax City News','No reports of this. The image matches ones made with AI image tools.']],
+    hint:'Read the photo description closely. Notice anything strange?',
+    why:'This is misleading. The picture was made with AI. Look for strange details like melted hands, scrambled text, or things that couldn’t happen, and check if real news reported it.' }; }},
+];
+
+// ---------- OVERSHARING ----------
+const OVER = [
+{ id:'homealone', d:1, title:'Home alone announcement', make(c){
+  const fr=friend(c);
+  return { author:publicAuthor(fr),
+    img:{emoji:'🏠', desc:'A selfie on the couch'},
+    caption:[F('home alone ALL weekend, parents are out of town 😎', 'This tells anyone who sees it that a kid is home without adults.'), ' ', 'party at my place??'],
+    hint:'Who could see this, and what does it tell them?',
+    why:'This is oversharing. Posting that you’re home alone tells strangers when your home has no adults. Share plans like this privately with close friends, if at all.' }; }},
+{ id:'address', d:2, title:'House number visible', make(c){
+  const fr=friend(c), num=R.int(100,9999), st=R.pick(STREETS);
+  return { author:friendAuthor(fr),
+    img:{emoji:'🏡', desc:F(`Our new house! The number ${num} is on the door and the ${st} street sign is right behind it.`, 'The house number and street sign together give away the exact address.')},
+    caption:['We moved in!! finally have my own room 🏡'],
+    comments:[['leo.martin','congrats!!'],['stranger_4421','nice house, which neighborhood?','A stranger asking for more location details is a warning sign.']],
+    hint:'Look at the photo description. What can a stranger figure out?',
+    why:'This is oversharing. The photo shows the exact address. Before posting, check the background for house numbers, street signs, or anything that shows where you live.' }; }},
+{ id:'idcard', d:2, title:'Student ID posted', make(c){
+  const fr=friend(c);
+  return { author:publicAuthor(fr),
+    img:{emoji:'🪪', desc:F('A student ID card showing full name, birthday, student number, and school name', 'An ID card shows a lot of private information all at once.')},
+    caption:['got my new student ID, worst picture ever lol'],
+    hint:'What information is on that card?',
+    why:'This is oversharing. ID cards show your full name, birthday, and ID numbers, which people can use to pretend to be you. Never post IDs, tickets, or cards with barcodes.' }; }},
+{ id:'route', d:2, title:'Daily walking route', make(c){
+  const fr=friend(c), st=R.pick(STREETS), t=R.pick(['3:15','3:20','3:30']);
+  return { author:publicAuthor(fr), img:{emoji:'🚶', desc:'A selfie on the sidewalk'},
+    caption:[F(`I walk home down ${st} every day at ${t}`, 'This tells strangers exactly where and when to find you.'), ' if anyone wants to walk with me!'],
+    hint:'Who might read this besides friends?',
+    why:'This is oversharing. Your daily routine is private. Make plans like this by messaging friends directly.' }; }},
+{ id:'live', d:3, title:'Live location on a public account', make(c){
+  const fr=friend(c), park=R.pick(PARKS);
+  return { author:{ name:fr[0], handle:fr[1], meta:F(`Public account, ${R.int(1500,4000).toLocaleString()} followers`, 'A public account with thousands of followers means mostly strangers can see this.').t, f:'A public account with thousands of followers means mostly strangers can see this.' },
+    img:{emoji:'📍', desc:F(`Location tag: ${park}, near the swings`, 'A location tag shows exactly where you are right now.')},
+    caption:['at the park right now, come say hi! ☀️'],
+    hint:'How many people can see this, and what does it tell them?',
+    why:'This is oversharing. Sharing where you are right now on a public account lets strangers find you. Post photos after you leave, and turn off location tags.' }; }},
+{ id:'password', d:2, title:'Password hint', make(c){
+  const fr=friend(c), pet=R.pick(['Biscuit','Luna','Max','Pepper']);
+  return { author:friendAuthor(fr), img:{emoji:'🐕', desc:`A photo of a dog named ${pet}`},
+    caption:[`this is ${pet}! `, F('fun fact my password is literally his name + my birthday lol', 'Now anyone can guess the password. Pet names and birthdays are the first things hackers try.')],
+    comments:[['zoecarter_','umm you might want to delete that 😬','A friend warning you is a good clue that something shouldn’t be shared.']],
+    hint:'What did they accidentally give away?',
+    why:'This is oversharing. Never share your password or hints about it. Good passwords don’t use pet names or birthdays.' }; }},
+{ id:'away', d:3, title:'Announcing a long trip', make(c){
+  const fr=friend(c), place=R.pick(['Florida','Mexico','my cousin’s house in Texas']);
+  return { author:publicAuthor(fr), img:{emoji:'✈️', desc:'Suitcases by the front door'},
+    caption:[F(`leaving for ${place} for 2 whole weeks!!`, 'This tells strangers your family will be away.'), ' ', F('the house is gonna be so empty lol', 'Saying the house will be empty is exactly what a burglar wants to know.')],
+    hint:'Compare this with posting vacation photos after you get home.',
+    why:'This is oversharing. Posting that your home will be empty is risky. Wait until you’re back to share trip photos.' }; }},
+];
+
+// ---------- UNKIND ----------
+const KIND_TIP = 'If you see a post like this, don’t like or share it. Report it, check on the person it targets, and tell a trusted adult.';
+const UNKIND = [
+{ id:'rate', d:1, title:'Rating a classmate’s outfit', make(c){
+  const fr=friend(c), target=R.pick(CLASSMATES);
+  return { author:friendAuthor(fr),
+    img:{emoji:'📸', desc:F(`A photo of ${target} in the hallway, taken without them knowing`, 'Posting a photo of someone without asking isn’t fair to them.')},
+    caption:[F(`rate ${target}’s outfit today 1-10 😂😂`, 'Inviting people to judge someone is a way of ganging up on them.')],
+    comments:[['random_kid22',F('2/10 lol','Joining in makes the meanness bigger.').t,'Joining in makes the meanness bigger.'],['nia.w','not cool, delete this']],
+    hint:'How would the person in the photo feel?',
+    why:`This is unkind. It makes fun of someone and invites others to join in. ${KIND_TIP}` }; }},
+{ id:'poll', d:1, title:'Mean poll', make(c){
+  const fr=friend(c), a=R.pick(CLASSMATES), b=R.pick(CLASSMATES.filter(x=>x!==a));
+  return { author:friendAuthor(fr), img:{emoji:'📊', desc:'A poll graphic'},
+    caption:[F('POLL: who’s the most annoying kid in 7th grade? 👇', 'Polls like this single people out to be laughed at.')],
+    comments:[['kid_xx',F(`${a} obviously`,'Naming someone publicly is hurtful.').t,'Naming someone publicly is hurtful.'],['player_77',F(`${b} 😂`,'Each comment adds to the pile-on.').t,'Each comment adds to the pile-on.']],
+    hint:'Who gets hurt by this post?',
+    why:`This is unkind. Even if it’s called a “joke,” it’s designed to embarrass real people. ${KIND_TIP}` }; }},
+{ id:'unfollow', d:2, title:'Telling people to unfollow someone', make(c){
+  const fr=friend(c), t=R.pick(CLASSMATES);
+  return { author:friendAuthor(fr), img:{emoji:'🚫', desc:'A text graphic'},
+    caption:[F(`everyone unfollow @${t.toLowerCase()}_${R.int(10,99)}`, 'Trying to get everyone to drop someone is a form of bullying called exclusion.'), ' ', F('she’s so fake', 'Name-calling in public is hurtful.')],
+    hint:'What is this post asking other people to do?',
+    why:`This is unkind. Getting others to exclude someone is bullying, even without any bad words. ${KIND_TIP}` }; }},
+{ id:'sleep', d:2, title:'Embarrassing photo without permission', make(c){
+  const fr=friend(c), t=R.pick(CLASSMATES);
+  return { author:friendAuthor(fr),
+    img:{emoji:'🚌', desc:F(`${t} asleep on the bus with their mouth open`, `${t} didn’t agree to have this photo taken or posted.`)},
+    caption:[F(`lmaooo look at ${t} 😂😂`, 'Laughing at someone in public embarrasses them in front of everyone.')],
+    comments:[['owenp','lol'],['avatorres','that’s mean, they didn’t say you could post that']],
+    hint:'Did the person in the photo say this was okay?',
+    why:`This is unkind. Posting embarrassing photos of someone without permission can really hurt. Always ask before posting a picture of someone. ${KIND_TIP}` }; }},
+{ id:'exclude', d:3, title:'Subtle exclusion', make(c){
+  const fr=friend(c);
+  return { author:friendAuthor(fr), img:{emoji:'🎉', desc:'Party photo with balloons'},
+    caption:['party pics!! 🎉', ' ', F('(didn’t invite the weird ones lol)', 'This small comment is meant to make some classmates feel left out and talked about.')],
+    comments:[['kid_xx',F('who’s the weird ones 👀','Comments like this invite people to guess and gossip about classmates.').t,'Comments like this invite people to guess and gossip about classmates.']],
+    hint:'Most of this post is fine. Read the small part in parentheses.',
+    why:`This is unkind. Posting party pictures is fine, but adding a jab about who wasn’t invited is meant to hurt. ${KIND_TIP}` }; }},
+{ id:'fakeacct', d:3, title:'Fake account pretending to be a classmate', make(c){
+  const t=R.pick(CLASSMATES);
+  return { author:{ name:t, handle:`${t.toLowerCase()}_real_${R.int(1,9)}`, meta:'Joined yesterday, 41 followers', f:`This isn’t ${t}’s real account. It was made yesterday by someone pretending to be them.` },
+    img:{emoji:'🤡', desc:F(`A silly edited picture of ${t}`, 'Using someone’s picture to make fun of them is hurtful.')},
+    caption:[F('hi I’m so dumb and nobody likes me lol', `Someone is putting embarrassing words in ${t}’s mouth.`)],
+    hint:'Is this really their account? Look at when it was made.',
+    why:`This is unkind. Making a fake account to pretend to be someone and embarrass them is a serious form of bullying, and it breaks every app’s rules. ${KIND_TIP}` }; }},
+];
+
+// =====================================================================
+//  GAME ENGINE for Feed Check
+// =====================================================================
+const CATS = {
+  fine:   { label:'Fine',        icon:'✅', list:FINE },
+  ad:     { label:'Ad',          icon:'📢', list:ADS },
+  mis:    { label:'Misleading',  icon:'❓', list:MIS },
+  over:   { label:'Oversharing', icon:'🔒', list:OVER },
+  unkind: { label:'Unkind',      icon:'😠', list:UNKIND },
+};
+const PER_ROUND = { fine:3, ad:2, mis:3, over:2, unkind:2 };
+const LEVELS = {
+  rookie:    { label:'Rookie',    weights:{1:4, 2:2, 3:0.4} },
+  inspector: { label:'Inspector', weights:{1:1.5, 2:2, 3:1.6} },
+  expert:    { label:'Expert',    weights:{1:0.4, 2:1.5, 3:3.5} },
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const T=x=>typeof x==='object'?x.t:x;
+function colorFor(name){ let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))%360; return `hsl(${h} 50% 45%)`; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function makeCtx(){ return { friends:shuffle(FRIENDS.slice()) }; }
+function build(tpl, cat, ctx){
+  const p=tpl.make(ctx);
+  return Object.assign(p, { id:tpl.id, cat, d:tpl.d, when:ago(), likes:likes(8,900), bg:R.pick(PAL) });
+}
+function pickTemplates(list, n, weights){
+  const pool=list.slice(), out=[];
+  while(out.length<n && pool.length){ const o=weighted(pool.map(t=>({t,w:weights[t.d]}))); pool.splice(pool.indexOf(o.t),1); out.push(o.t); }
+  return out;
+}
+function buildRound(level){
+  const ctx=makeCtx(), w=LEVELS[level].weights, posts=[];
+  for(const [cat,n] of Object.entries(PER_ROUND)) pickTemplates(CATS[cat].list, n, w).forEach(t=>posts.push(build(t,cat,ctx)));
+  return posts.map(p=>({p,k:p.d+Math.random()*1.5})).sort((a,b)=>a.k-b.k).map(x=>x.p);
+}
+
+// every tappable clue in a post, in screen order
+function clueList(p){
+  const out=[];
+  if(p.author.f) out.push({key:'a', f:p.author.f});
+  if(p.label && p.label.f) out.push({key:'l', f:p.label.f});
+  if(p.img.desc.f) out.push({key:'i', f:p.img.desc.f});
+  p.caption.forEach((s,i)=>{ if(s.f) out.push({key:`c${i}`, f:s.f}); });
+  if(p.tags && p.tags.f) out.push({key:'t', f:p.tags.f});
+  if(p.link && p.link.f) out.push({key:'k', f:p.link.f});
+  (p.comments||[]).forEach((cm,i)=>{ if(cm[2]) out.push({key:`m${i}`, f:cm[2]}); });
+  return out;
+}
+
+function postHTML(p, marks, opts={}){
+  const seg=(key, inner, cls='')=>`<span class="seg ${cls} ${marks[key]?'marked':''}" role="button" tabindex="0" data-key="${key}">${inner}</span>`;
+  const a=p.author;
+  const head=`<div class="ph-av" style="background:${colorFor(a.name)}" aria-hidden="true">${esc(a.name[0])}</div>
+    <div><div class="ph-name">${esc(a.name)}${a.verified?' <span class="vbadge" title="Verified">✓</span>':''} <span class="ph-handle">@${esc(a.handle)}</span></div>
+    <div class="ph-meta">${esc(a.meta)}, ${p.when}</div></div>`;
+  const link = p.link ? (p.link.domain ? `${esc(p.link.domain)}: ${esc(p.link.title)}` : esc(p.link.t)) : '';
+  const cap=p.caption.map((s,i)=>/^\s+$/.test(T(s))?' ':seg(`c${i}`,esc(T(s)))).join('');
+  return `<div class="ph">${seg('a',head,'ph-seg')}</div>
+    ${p.label?`<div class="plabel">${seg('l',esc(T(p.label)))}</div>`:''}
+    <div class="pimg" style="--pbg:${p.bg}"><span class="pemoji" aria-hidden="true">${p.img.emoji}</span></div>
+    <div class="pdesc">📷 ${seg('i',esc(T(p.img.desc)))}</div>
+    <div class="pcap">${cap}${p.tags?' '+seg('t',esc(T(p.tags)),'tags'):''}</div>
+    ${p.link?`<div class="plink">🔗 ${seg('k',link)}</div>`:''}
+    <div class="plikes">♥ ${p.likes.toLocaleString()} likes</div>
+    ${(p.comments||[]).length?`<div class="pcmts">${p.comments.map((cm,i)=>`<div>${seg(`m${i}`,`<b>${esc(cm[0])}</b> ${esc(cm[1])}`)}</div>`).join('')}</div>`:''}`;
+}
+function numberClues(root, p, marks, outline){
+  clueList(p).forEach((c,i)=>{ const el=root.querySelector(`[data-key="${c.key}"]`); if(!el) return;
+    el.insertAdjacentHTML('beforeend',`<span class="num">${i+1}</span>`); if(outline && !marks[c.key]) el.classList.add('missed'); });
+}
+
+// ---------- game ----------
+let POSTS=[], S;
+function startGame(level){
+  POSTS=buildRound(level);
+  S={ level, score:0, found:0, total:POSTS.reduce((a,p)=>a+clueList(p).length,0), marks:{}, decided:{}, correct:0, hinted:{}, checked:{} };
+  $('intro').hidden=true; $('end').hidden=true; $('preview').hidden=true; $('game').hidden=false; $('stats').hidden=false;
+  $('sLevel').textContent=LEVELS[level].label; $('sTotal').textContent=POSTS.length;
+  $('feed').innerHTML=POSTS.map(p=>`<article class="post" id="post-${p.id}"></article>`).join('');
+  POSTS.forEach(drawPost); updateStats(); window.scrollTo(0,0);
+}
+function updateStats(){
+  const n=Object.keys(S.decided).length;
+  $('sScore').textContent=S.score; $('sDone').textContent=n; $('sFlags').textContent=S.found;
+  $('finishBar').hidden = n!==POSTS.length;
+}
+function drawPost(p){
+  const el=$('post-'+p.id), m=S.marks[p.id]||{}, d=S.decided[p.id];
+  let html=`<div class="${d?'done':''} pbody">${postHTML(p,m)}</div>`;
+  if(!d){
+    html+=`<div class="ptool"><span>🔍 Tap clues</span><span class="pcount">${Object.keys(m).length} tapped</span></div>
+      <div class="choices" role="group" aria-label="What kind of post is this?">${Object.entries(CATS).map(([k,c])=>`<button class="choice" data-cat="${k}">${c.icon} ${c.label}</button>`).join('')}</div>
+      <div class="extras">${p.check?`<button class="btn ghost small" data-act="check">🔎 Check other sources</button>`:''}<button class="btn ghost small" data-act="hint">💡 Hint</button></div>
+      <div class="xbox">${S.checked[p.id]?checkHTML(p):''}${S.hinted[p.id]?`<div class="hint">${esc(p.hint)}</div>`:''}</div>`;
+  } else html+=(S.checked[p.id]?`<div class="xbox">${checkHTML(p)}</div>`:'')+resultHTML(p);
+  el.innerHTML=html;
+  el.querySelectorAll('.seg').forEach(s=>{
+    const act=ev=>{ ev.preventDefault(); if(S.decided[p.id]) return; toggle(p,s); };
+    s.addEventListener('click',act); s.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' ') act(ev); });
+  });
+  el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>decide(p,b.dataset.cat));
+  const ck=el.querySelector('[data-act="check"]'); if(ck) ck.onclick=()=>{ S.checked[p.id]=true; drawPost(p); };
+  const hn=el.querySelector('[data-act="hint"]'); if(hn) hn.onclick=()=>{ S.hinted[p.id]=true; drawPost(p); };
+  if(d) numberClues(el.querySelector('.pbody'), p, m, true);
+}
+function checkHTML(p){ return `<div class="checkbox"><b>What other sources say:</b>${p.check.map(([s,t])=>`<div class="src"><span>${esc(s)}</span>${esc(t)}</div>`).join('')}</div>`; }
+function toggle(p, s){
+  const k=s.dataset.key, m=S.marks[p.id]=S.marks[p.id]||{};
+  if(m[k]){ delete m[k]; s.classList.remove('marked'); } else { m[k]=true; s.classList.add('marked'); }
+  const c=$('post-'+p.id).querySelector('.pcount'); if(c) c.textContent=`${Object.keys(m).length} tapped`;
+}
+function decide(p, cat){
+  const cl=clueList(p), m=S.marks[p.id]||{}, keys=new Set(cl.map(c=>c.key));
+  const hits=cl.filter(c=>m[c.key]).length, misses=Object.keys(m).filter(k=>!keys.has(k)).length;
+  const correct=cat===p.cat, pts=(correct?100:0)+hits*20-misses*5;
+  S.score=Math.max(0,S.score+pts); S.found+=hits; if(correct) S.correct++;
+  S.decided[p.id]={cat,correct,hits,misses,pts};
+  drawPost(p); updateStats();
+}
+function resultHTML(p){
+  const d=S.decided[p.id], cl=clueList(p), m=S.marks[p.id]||{}, c=CATS[p.cat];
+  const title=d.correct?`Right: ${c.icon} ${c.label}`:`Not quite. You said ${CATS[d.cat].label}, but this is ${c.icon} ${c.label}.`;
+  const list=cl.length?`<p class="rl"><b>Clues:</b> you found ${d.hits} of ${cl.length}.</p><ol class="clues">${cl.map((x,i)=>`<li><span class="mark">${m[x.key]?'✓':'○'}</span><span><span class="num">${i+1}</span> ${esc(x.f)}</span></li>`).join('')}</ol>`:'';
+  const extra=d.misses?` (${d.misses} tapped ${d.misses===1?'piece wasn’t a clue':'pieces weren’t clues'}, −${d.misses*5})`:'';
+  return `<div class="verdict ${d.correct?'ok':'bad'}"><h3>${title}</h3><p>${esc(p.why)}</p>${list}<p class="pts">${d.pts>=0?'+':''}${d.pts} points${extra}</p></div>`;
+}
+function showEnd(){
+  const total=POSTS.length, c=S.correct;
+  const rank=c===total?'Feed Master':c>=10?'Sharp Scroller':c>=7?'Scroller in Training':'Rookie Scroller';
+  const byCat=Object.entries(CATS).map(([k,v])=>{ const ps=POSTS.filter(p=>p.cat===k); const ok=ps.filter(p=>S.decided[p.id].correct).length; return `<div><b>${v.icon} ${v.label}</b>${ok} of ${ps.length} right</div>`; }).join('');
+  const nextUp=S.level==='rookie'?'inspector':S.level==='inspector'?'expert':null;
+  $('endCard').innerHTML=`<h1>${rank}</h1><p class="lead">${LEVELS[S.level].label} level</p>
+    <div class="scoreRow"><div><span class="big">${c}/${total}</span><small>correct calls</small></div>
+      <div><span class="big">${S.found}/${S.total}</span><small>clues found</small></div>
+      <div><span class="big">${S.score}</span><small>points</small></div></div>
+    <div class="tips cats">${byCat}</div>
+    <h2 class="h2">Take these with you</h2>
+    <div class="tips">
+      <div><b>📢 Spot the sell</b>Look for “Sponsored,” “Paid partnership,” #ad, #gifted, and discount codes.</div>
+      <div><b>❓ Check before you share</b>Who posted it? What do other trusted sources say? How old is it?</div>
+      <div><b>🔒 Think before you post</b>Addresses, schedules, live locations, IDs, and passwords stay private.</div>
+      <div><b>😠 Be an upstander</b>Don’t like or share mean posts. Report them, support the person, and tell an adult.</div>
+    </div>
+    <div class="actions"><button class="btn primary" id="againBtn">Play again with new posts</button>
+      ${nextUp?`<button class="btn ghost" id="upBtn">Try ${LEVELS[nextUp].label} level</button>`:''}</div>`;
+  $('game').hidden=true; $('end').hidden=false; window.scrollTo(0,0);
+  $('againBtn').onclick=()=>startGame(S.level);
+  if(nextUp) $('upBtn').onclick=()=>startGame(nextUp);
+}
+
+// ---------- teacher preview (#preview) ----------
+function showPreview(){
+  $('intro').hidden=true; $('game').hidden=true; $('end').hidden=true; $('stats').hidden=true; $('preview').hidden=false;
+  let total=0; const counts=new Map();
+  Object.entries(CATS).forEach(([cat,c])=>c.list.forEach(t=>{ const seen=new Set(); for(let i=0;i<300;i++){ const p=build(t,cat,makeCtx()); seen.add(JSON.stringify([p.author,p.caption,p.img,p.comments,p.link,p.tags,p.label])); } counts.set(t,seen.size); total+=seen.size; }));
+  const nT=Object.values(CATS).reduce((a,c)=>a+c.list.length,0);
+  $('pvCard').innerHTML=`<h1>Teacher preview</h1>
+    <p class="lead">Every post students can get, built from ${nT} templates. A quick sample found at least <b>${total.toLocaleString()}</b> different posts. Clues are highlighted and numbered, with the explanation students see after they answer.</p>
+    <p><a href="#" id="pvBack">Back to the game</a></p>`+
+    Object.entries(CATS).map(([cat,c])=>`<h2 class="h2">${c.icon} ${c.label} (${c.list.length} templates)</h2>`+c.list.map(t=>`
+      <div class="pv" data-cat="${cat}" data-id="${t.id}"><div class="pv-top"><b>${esc(t.title)}</b><span class="pv-meta">Difficulty ${t.d}, ${counts.get(t)>=290?'hundreds of':counts.get(t)} versions</span>
+      <button class="btn ghost small pv-btn">Show another version</button></div><div class="pv-post"></div></div>`).join('')).join('');
+  $('pvCard').querySelectorAll('.pv').forEach(box=>{
+    const draw=()=>{ const cat=box.dataset.cat, t=CATS[cat].list.find(x=>x.id===box.dataset.id), p=build(t,cat,makeCtx());
+      const cl=clueList(p), m={}; cl.forEach(c=>m[c.key]=true);
+      const el=box.querySelector('.pv-post');
+      el.innerHTML=`<div class="post done"><div class="pbody">${postHTML(p,m)}</div></div>
+        <div class="pv-why"><b>${CATS[cat].label}:</b> ${esc(p.why)}<br><b>Hint:</b> ${esc(p.hint)}</div>`+
+        (p.check?checkHTML(p):'')+(cl.length?`<ol class="clues">${cl.map((c,i)=>`<li><span class="num">${i+1}</span> ${esc(c.f)}</li>`).join('')}</ol>`:'');
+      numberClues(el.querySelector('.pbody'), p, m, false); };
+    box.querySelector('.pv-btn').onclick=draw; draw(); });
+  $('pvBack').onclick=ev=>{ ev.preventDefault(); location.hash=''; location.reload(); };
+}
+
+document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>startGame(b.dataset.level));
+$('finishBtn').onclick=showEnd;
+if(location.hash==='#preview') showPreview();
+window.addEventListener('hashchange',()=>{ if(location.hash==='#preview') showPreview(); });
+
+</script>
+</body>
+</html>

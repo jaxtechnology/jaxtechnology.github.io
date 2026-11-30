@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inbox Inspector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef6; --panel:#ffffff; --panel2:#f5f8fc; --ink:#1d2a44; --muted:#5d6b88; --line:#d3dbe8;
+  --navy:#1d2a44; --navyInk:#ffffff; --hl:#ffe14d; --hlInk:#3a2f00; --red:#d63a3f; --redSoft:#fde8e8;
+  --green:#21835a; --greenSoft:#e2f4ec; --accent:#2f5bd3; --status:#1d2a44; --statusInk:#ffffff; --statusWarn:#ffb4b4;
+  --body:'Atkinson Hyperlegible', 'Segoe UI', Verdana, sans-serif;
+  --display:'Bricolage Grotesque', 'Arial Black', 'Segoe UI', sans-serif;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.top{background:var(--navy);color:var(--navyInk);display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .glass{font-size:1.4rem}
+.stats{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:.95rem}
+.chip b{font-family:var(--display)}
+
+/* layout */
+.app{flex:1;display:grid;grid-template-columns:minmax(260px,340px) 1fr;min-height:0}
+.list{border-right:1px solid var(--line);background:var(--panel2);overflow-y:auto}
+.list h2{font-family:var(--display);font-size:1.05rem;margin:14px 16px 8px;color:var(--muted);font-weight:600}
+.mail{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px 12px 14px;color:var(--ink);border-left:4px solid transparent}
+.mail:hover{background:var(--panel)}
+.mail.active{background:var(--panel);border-left-color:var(--accent)}
+.mail .row1{display:flex;gap:8px;align-items:baseline}
+.mail .who{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail .when{font-size:.8rem;color:var(--muted)}
+.mail .subj{font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.unread .subj{font-weight:700}
+.mail .res{font-size:.8rem;font-weight:700;margin-top:2px}
+.res.ok{color:var(--green)} .res.bad{color:var(--red)}
+
+.read{overflow-y:auto;background:var(--panel);min-height:0}
+.read-inner{max-width:760px;padding:22px 28px 40px}
+.back{display:none;background:none;border:0;color:var(--accent);padding:0;margin-bottom:12px;font-weight:700}
+
+.tool{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.92rem;color:var(--muted);margin-bottom:18px}
+.tool .found{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+
+.subject{font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.2;margin:0 0 12px}
+.from{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-family:var(--display)}
+.from .name{font-weight:700}
+.from .addr{color:var(--muted);font-size:.92rem}
+.to{color:var(--muted);font-size:.88rem;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.body p{margin:0 0 14px;max-width:68ch}
+
+/* flaggable pieces */
+.seg{cursor:zoom-in;border-radius:4px;padding:1px 2px;margin:0 -2px;transition:background .15s}
+.seg:hover{background:rgba(127,140,170,.16)}
+.seg.marked{background:var(--hl);color:var(--hlInk);box-shadow:0 2px 0 var(--hl)}
+.seg.marked:hover{background:var(--hl)}
+.seg.marked::after{content:" 🚩";font-size:.85em}
+.seg.nope{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.seg.missed{outline:2px dashed var(--red);outline-offset:1px}
+.seg .num,.num{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.72em;font-weight:700;margin-left:4px;vertical-align:.15em}
+a.lnk{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+a.lnk.seg:hover{background:rgba(127,140,170,.16)}
+.done .seg{cursor:default}
+
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem}
+.btn.safe{background:var(--greenSoft);color:var(--green);border:2px solid var(--green)}
+.btn.phish{background:var(--red);color:#fff}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0a1020}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0a1020}}
+.hint{background:var(--panel2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin-top:14px;font-size:.95rem}
+
+.verdict{margin-top:24px;border-radius:12px;padding:16px 18px;border:2px solid}
+.verdict.ok{background:var(--greenSoft);border-color:var(--green)}
+.verdict.bad{background:var(--redSoft);border-color:var(--red)}
+.verdict h3{font-family:var(--display);margin:0 0 6px;font-size:1.25rem}
+.verdict ol{padding-left:0;list-style:none;margin:10px 0 0}
+.verdict li{margin:8px 0;display:flex;gap:8px}
+.verdict li .mark{flex:none;font-weight:700;width:1.4em}
+.verdict .pts{font-weight:700}
+
+/* status bar: the teaching device */
+.status{background:var(--status);color:var(--statusInk);padding:8px 18px;font-size:.95rem;display:flex;gap:10px;align-items:center;min-height:40px}
+.status .lbl{opacity:.75;white-space:nowrap}
+.status .url{font-weight:700;overflow-wrap:anywhere}
+.status .url.warn{color:var(--statusWarn)}
+
+.toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 16px;border-radius:999px;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+
+/* intro + end screens */
+.screen{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:32px 20px}
+.card{max-width:680px;width:100%}
+.card h1{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.02;letter-spacing:-.02em;margin:8px 0 14px}
+.card .lead{font-size:1.15rem;max-width:60ch}
+.how{display:grid;gap:12px;margin:22px 0 26px}
+.how div{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.how .ic{font-size:1.5rem;line-height:1}
+.demo-hl{background:var(--hl);color:var(--hlInk);padding:0 4px;border-radius:4px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 24px}
+.tips div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tips b{display:block;font-family:var(--display);font-size:1.05rem}
+.big{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1}
+.scoreRow{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}
+.scoreRow small{display:block;color:var(--muted)}
+.fine{color:var(--muted);font-size:.85rem;margin-top:26px}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .app.reading .list{display:none}
+  .app:not(.reading) .read{display:none}
+  .back{display:inline-block}
+  .read-inner{padding:16px 18px 32px}
+  .subject{font-size:1.3rem}
+  .stats .chip:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:8px 0 10px}
+.lvl{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink)}
+.lvl:hover{border-color:var(--accent)}
+.lvl b{display:block;font-family:var(--display);font-size:1.25rem}
+.lvl span{color:var(--muted);font-size:.93rem}
+.fine a,.card a{color:var(--accent)}
+.pv-h{font-family:var(--display);margin:34px 0 10px}
+.pv{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.pv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pv-meta{color:var(--muted);font-size:.9rem}
+.pv-btn{margin-left:auto;padding:6px 12px;font-size:.9rem}
+.pv .subject{font-size:1.2rem}
+.pv-why{background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:.93rem;margin-top:6px}
+.pv-flags{padding-left:0;list-style:none;font-size:.93rem}
+.pv-flags li{margin:6px 0}
+#preview .card{max-width:820px}
+
+.hub-link{color:var(--navyInk);opacity:.8;text-decoration:none;font-size:.92rem;font-weight:700;margin-right:6px}
+.hub-link:hover{opacity:1;text-decoration:underline}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <a class="hub-link" href="/digital-citizenship/">← Digital Citizenship</a>
+  <div class="brand"><span class="glass" aria-hidden="true">🔍</span>Inbox Inspector</div>
+  <div class="stats" id="stats" hidden>
+    <span class="chip"><b id="sLevel">Rookie</b></span>
+    <span class="chip">Score <b id="sScore">0</b></span>
+    <span class="chip">Checked <b id="sDone">0</b>/<b id="sTotal">12</b></span>
+    <span class="chip">Red flags <b id="sFlags">0</b></span>
+  </div>
+</header>
+
+<section class="screen" id="intro">
+  <div class="card">
+    <h1>Some of these emails are lying to you.</h1>
+    <p class="lead">You’re Sam Rivera, a 7th grader at Jax Academy. Twelve new emails just landed in your school inbox. Some are real. Some are phishing: scams that try to trick you into giving away passwords, money, or personal info.</p>
+    <div class="how">
+      <div><span class="ic" aria-hidden="true">🖱️</span><span><b>Hover over links before you click.</b> The bar at the bottom of the screen shows where a link really goes.</span></div>
+      <div><span class="ic" aria-hidden="true">🚩</span><span><b>Click anything suspicious</b> to mark it as a red flag, like the sender, the subject line, a sentence, or a link. It gets <span class="demo-hl">highlighted like this</span>. Each real red flag earns 20 points, but guessing costs 5.</span></div>
+      <div><span class="ic" aria-hidden="true">⚖️</span><span><b>Make the call:</b> mark the email safe or report it as phishing. A correct call is worth 100 points.</span></div>
+    </div>
+    <h2 style="font-family:var(--display);margin:0 0 4px">Choose your level</h2>
+    <div class="levels">
+      <button class="lvl" data-level="rookie"><b>Rookie</b><span>Mostly obvious scams. A good place to start.</span></button>
+      <button class="lvl" data-level="inspector"><b>Inspector</b><span>A mix of easy and tricky emails.</span></button>
+      <button class="lvl" data-level="expert"><b>Expert</b><span>Sneaky lookalikes and disguised links.</span></button>
+    </div>
+    <p class="fine">Every game is a new mix of emails. All people, companies, and websites are made up, and nothing you click here is saved or sent anywhere. Teachers: <a href="#preview">preview every email</a>.</p>
+  </div>
+</section>
+
+<main class="app" id="app" hidden>
+  <nav class="list" aria-label="Inbox"><h2>Inbox</h2><div id="mailList"></div></nav>
+  <article class="read" id="read" aria-live="polite"><div class="read-inner" id="readInner"></div></article>
+</main>
+
+<section class="screen" id="end" hidden><div class="card" id="endCard"></div></section>
+<section class="screen" id="preview" hidden><div class="card" id="pvCard"></div></section>
+
+<footer class="status" id="status"><span class="lbl">Link goes to:</span><span class="url" id="statusUrl"></span></footer>
+
+<script>
+// =====================================================================
+//  EMAIL TEMPLATES
+//  Every email a student sees is built from one of the templates below.
+//  Each template picks random details (names, brands, amounts, tricks),
+//  so the same scam shows up in many different "costumes."
+//
+//  F('text', 'why it is a red flag')   -> a red-flag sentence
+//  L('link text', 'real url')          -> a normal link
+//  fakeLink(...)                       -> a disguised link (always a red flag)
+//  All people, companies, and websites are made up.
+// =====================================================================
+
+const ME = { name:'Sam Rivera', first:'Sam', addr:'sam.rivera@jaxacademy.org', user:'sam_builds' };
+const SCHOOL = { name:'Jax Academy', domain:'jaxacademy.org' };
+
+const BRANDS = {
+  pixelplay:   { name:'PixelPlay',     domain:'pixelplay.com',     kind:'game',  cur:'gems' },
+  blockbuild:  { name:'BlockBuild',    domain:'blockbuild.com',    kind:'game',  cur:'coins' },
+  galaxy:      { name:'Galaxy Racers', domain:'galaxyracers.com',  kind:'game',  cur:'stars' },
+  robo:        { name:'Robo Arena',    domain:'roboarena.com',     kind:'game',  cur:'bolts' },
+  tubestar:    { name:'TubeStar',      domain:'tubestar.com',      kind:'video' },
+  snapgram:    { name:'Snapgram',      domain:'snapgram.com',      kind:'social' },
+  chatterbox:  { name:'ChatterBox',    domain:'chatterbox.com',    kind:'social' },
+  tunewave:    { name:'TuneWave',      domain:'tunewave.com',      kind:'music' },
+  gamevault:   { name:'GameVault',     domain:'gamevault.com',     kind:'store' },
+  shopnest:    { name:'ShopNest',      domain:'shopnest.com',      kind:'store' },
+  swiftbox:    { name:'Swiftbox',      domain:'swiftbox.com',      kind:'delivery' },
+  parcelpath:  { name:'ParcelPath',    domain:'parcelpath.com',    kind:'delivery' },
+  docudrive:   { name:'DocuDrive',     domain:'docudrive.com',     kind:'docs' },
+};
+const B = BRANDS;
+const GAMES = [B.pixelplay, B.blockbuild, B.galaxy, B.robo];
+const SOCIAL = [B.tubestar, B.snapgram, B.chatterbox];
+const STORES = [B.gamevault, B.shopnest];
+const SAFE_HOSTS = new Set([SCHOOL.domain, ...Object.values(BRANDS).map(b=>b.domain)]);
+
+const TEACHERS = [
+  { name:'Ms. Patel',    addr:'m.patel',    subj:'science' },
+  { name:'Mr. Bennett',  addr:'d.bennett',  subj:'math' },
+  { name:'Ms. Nguyen',   addr:'l.nguyen',   subj:'English' },
+  { name:'Mr. Hayes',    addr:'t.hayes',    subj:'social studies' },
+  { name:'Sra. Delgado', addr:'c.delgado',  subj:'Spanish' },
+];
+const LEADERS = [
+  { name:'Principal Grant', addr:'j.grant' },
+  { name:'Ms. Whitfield',   addr:'k.whitfield', title:'Assistant Principal' },
+];
+const FRIENDS = [['Jordan Kim','jordan.kim'],['Maya Brooks','maya.brooks'],['Eli Chen','eli.chen'],
+  ['Ava Torres','ava.torres'],['Leo Martin','leo.martin'],['Zoe Carter','zoe.carter'],['Owen Price','owen.price']];
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const FREEMAIL = [['gmail.com','Gmail'],['outlook.com','Outlook'],['yahoo.com','Yahoo']];
+
+// ---------- helpers ----------
+const R = {
+  pick: a => a[Math.floor(Math.random()*a.length)],
+  int: (a,b) => a + Math.floor(Math.random()*(b-a+1)),
+  chance: p => Math.random() < p,
+};
+const F = (t,f) => ({t,f});
+const L = (link,url) => ({link,url});
+const cap = s => s[0].toUpperCase()+s.slice(1);
+function weighted(opts){ const tot=opts.reduce((a,o)=>a+o.w,0); let r=Math.random()*tot; for(const o of opts){ r-=o.w; if(r<=0) return o; } return opts[opts.length-1]; }
+
+const SWAPS = [['o','0','a zero instead of the letter o'],['l','1','the number 1 instead of a lowercase L'],['m','rn','“rn” squished together to look like an “m”']];
+
+// Builds a lookalike web address for a real one.
+function disguise(domain, who, level, {prefix=false, force=null}={}){
+  const [base, tld] = domain.split('.');
+  const opts = [];
+  opts.push({ k:'tld', w: level==='expert'?0.6:3, make:()=>{
+    const t = R.pick(['win','click','xyz','top','info','net','co'].filter(x=>x!==tld));
+    return { host:`${base}.${t}`, why:`${who}’s real address ends in .${tld}, not .${t}. Anyone can buy a name like that.` }; }});
+  opts.push({ k:'word', w:2, make:()=>{
+    const w = R.pick(['security','support','rewards','alerts','help','verify','team','login','service']);
+    const host = R.chance(.6) ? `${base}-${w}.com` : `${w}-${base}.com`;
+    return { host, why:`${who}’s real address is ${domain}. Adding “${w}” makes a lookalike that sounds official.` }; }});
+  const sw = SWAPS.filter(s=>base.includes(s[0]));
+  if(sw.length) opts.push({ k:'swap', w: level==='rookie'?0.4:3, make:()=>{
+    const s = R.pick(sw);
+    return { host:`${base.replace(s[0],s[1])}.${tld}`, why:`Look closely: this address uses ${s[2]}. ${who}’s real address is ${domain}.` }; }});
+  if(prefix) opts.push({ k:'prefix', w: level==='rookie'?0.3:2.5, make:()=>{
+    const tail = R.pick(['account-check.net','secure-login.co','reports-view.com','verify-now.net','login-portal.info']);
+    return { host:`${domain}.${tail}`, why:`Tricky! The real website is the part right before the first “/”: ${tail}. Putting “${domain}” at the front is a disguise.` }; }});
+  const o = force ? (opts.find(x=>x.k===force) || weighted(opts)) : weighted(opts);
+  return Object.assign({kind:o.k}, o.make());
+}
+
+// A disguised link pretending to belong to b (a brand or the school).
+function fakeLink(shown, b, level, path, opt={}){
+  const d = disguise(b.domain, b.name, level, Object.assign({prefix:true}, opt));
+  const url = `${R.pick(['http','https'])}://${d.host}/${path}`;
+  let f;
+  if(d.kind==='prefix') f = d.why;
+  else if(shown.includes('.')) f = `The link says ${shown}, but the bottom bar shows it really goes to ${d.host}.`;
+  else f = `The bottom bar shows this goes to ${d.host}, not ${b.name}’s real site, ${b.domain}.`;
+  return { link:shown, url, f };
+}
+// A sender pretending to be b.
+function fakeSender(name, user, b, level){
+  const d = disguise(b.domain, b.name, level);
+  return { name, addr:`${user}@${d.host}`, f:d.why };
+}
+// A free email account pretending to be a person from school.
+function freemailSender(person){
+  const [dom, label] = R.pick(FREEMAIL);
+  const user = person.addr.replace('.','') + R.pick(['.jaxacademy','.school','.jax','']) + (R.chance(.3)?R.int(1,99):'');
+  return { name:person.name, addr:`${user}@${dom}`, f:`${person.name}’s real school address is ${person.addr}@${SCHOOL.domain}. This is a ${label} account, which anyone could make with any name.` };
+}
+// A random site that does not pretend to be anyone in particular.
+function shadyHost(words){ return `${R.pick(words)}.${R.pick(['xyz','click','top','info','win','biz'])}`; }
+
+// ---------- PHISHING TEMPLATES ----------
+const PHISH = [
+{ id:'prize', d:1, title:'Free prize for a game', make(c){
+  const b=R.pick(GAMES), n=R.pick(['5,000','10,000','25,000','50,000']);
+  return { from:fakeSender(`${b.name} Rewards`, R.pick(['winner','prizes','rewards']), b, c.level),
+    subject:F(`🎉 YOU WON ${n} FREE ${b.cur.toUpperCase()}!!! Claim NOW`, 'All caps, lots of exclamation points, and a giant prize. Excitement is used to make you act fast.'),
+    body:[[F(R.pick(['Congratulations Player!!','Dear Lucky Winner,','Hey Gamer!!']), 'It doesn’t use your name or username. Companies you have an account with usually do.')],
+      [F(`You have been randomly selected to receive ${n} free ${b.cur}.`, 'You didn’t enter any contest. If it sounds too good to be true, it probably is.')],
+      [F(R.pick(['This offer expires in 1 HOUR.','This offer expires in 30 MINUTES.','You must claim before midnight tonight.','Only the first 100 players can claim this!']), 'This pressure is meant to make you panic so you don’t stop and think.')],
+      [F(`Just log in with your ${b.name} username and password to claim:`, 'It wants your password. That’s what the whole scam is after.'), ' ', fakeLink(`${b.domain}/rewards`, b, c.level, 'claim')]],
+    hint:'Count how many ways this email tries to make you hurry.',
+    why:`This is phishing. It promises a prize you never entered for, rushes you, and sends you to a fake login page to steal your ${b.name} account.` }; }},
+
+{ id:'giveaway', d:1, title:'Free device giveaway (no link)', make(c){
+  const item=R.pick(['tablet','laptop','pair of headphones','gaming console','smartwatch']);
+  const org=R.pick(['FreeTech for Students','Student Gadget Giveaway','TechForKids Foundation']);
+  return { from:{ name:org, addr:`giveaways@${shadyHost(['freetech-students','gadget-giveaway','techforkids-free'])}`, f:'You’ve never heard of this sender, and it has nothing to do with your school.' },
+    subject:F(`Every ${SCHOOL.name} student gets a FREE ${item}!`, 'Something expensive for free, out of nowhere, is classic bait.'),
+    body:[[F(`Congratulations, your school has been chosen for our free ${item} program!`, 'If your school were giving these out, you’d hear it from your teachers, not a stranger.')],
+      [F('To get yours, reply with your full name, home address, phone number, and birthday.', 'That’s a lot of personal info. Scammers can use it to pretend to be you or your family.')],
+      [F(`Only ${R.pick(['50','25','10'])} left!`, '“Only a few left” is pressure to act before you think.')]],
+    hint:'There’s no link in this one. Does that make it safe?',
+    why:'This is phishing, even with no link. Some scams just want you to reply with personal information. Never send your address, phone number, or birthday to someone you don’t know.' }; }},
+
+{ id:'survey', d:1, title:'Quiz that asks for personal info', make(c){
+  const b=R.pick(GAMES), s=R.pick(STORES), host=shadyHost(['fun-quiz-zone','quizmania','whoareyou-quiz']);
+  return { from:{ name:R.pick(['Quiz Zone','Fun Quiz Club','QuizMania']), addr:`hello@${host}`, f:'An unknown sender with a strange web address.' },
+    subject:`Which ${b.name} character are you? 🤔`,
+    body:[['Take our 2-minute quiz to find out!'],
+      [F(`Everyone who finishes gets entered to win a $100 ${s.name} gift card.`, 'A big prize for a tiny quiz is bait to get you to share information.')],
+      [F('To enter, just type your full name, school, birthday, and home address.', 'Why would a quiz need your address and birthday? Fun quizzes are a common way to collect personal info.')],
+      [{ link:'Start the quiz', url:`http://${host}/start`, f:`The bottom bar shows ${host}, a site you don’t know.` }]],
+    hint:'What does the quiz want from you before you can play?',
+    why:'This is phishing. Online quizzes are a sneaky way to collect personal details. A real quiz never needs your address or birthday.' }; }},
+
+{ id:'gossip', d:1, title:'“Did you see what they said about you?”', make(c){
+  const host=shadyHost(['see-the-post','whosaid-it','school-tea']);
+  const [dom]=R.pick(FREEMAIL);
+  return { from:{ name:R.pick(['a friend','Someone','Your secret friend']), addr:`${R.pick(['whosaidit','not.telling','secret.friend'])}${R.int(10,999)}@${dom}`, f:'There’s no real name, just a random free email address. You have no idea who sent this.' },
+    subject:F(R.pick(['Did you see what they said about you??','people are talking about you','you need to see this']), 'This is designed to make you worried and curious so you click without thinking.'),
+    body:[[F('Everyone in 7th grade is talking about it.', 'Pressure and embarrassment are tricks to rush you.')],
+      [{ link:'see the post', url:`http://${host}/p/${R.int(1000,9999)}`, f:`The bottom bar shows ${host}, a site you’ve never heard of.` }]],
+    hint:'Who sent this? Do you know?',
+    why:'This is phishing that plays with your feelings. If you’re ever worried someone is posting mean things about you, tell a trusted adult instead of clicking.' }; }},
+
+{ id:'skins', d:1, title:'Free skins download', make(c){
+  const b=R.pick(GAMES), host=shadyHost(['free-skins-hub','skin-generator','unlock-all-skins']);
+  return { from:{ name:'Free Skins Hub', addr:`get@${host}`, f:`This isn’t ${b.name}. It’s a random site you don’t know.` },
+    subject:F(`Unlock EVERY ${b.name} skin for free!`, 'Getting paid stuff for free is a sign something is wrong.'),
+    body:[[F('Our generator gives you every skin in the game, no payment needed.', `Skins “generators” are not made by ${b.name} and are against the rules. Many are just traps.`)],
+      [F('Download the tool and run it on your computer:', 'Downloading programs from strangers can put viruses or spyware on your computer.'), ' ',
+        { link:'SkinUnlocker.exe', url:`http://${host}/SkinUnlocker.exe`, f:'A file ending in .exe is a program. Never download one from an email.' }]],
+    hint:'What would you be putting on your computer?',
+    why:`This is phishing. It tempts you with free stuff to get you to download a harmful program. Only get game items from inside ${b.name} itself.` }; }},
+
+{ id:'pwexpire', d:2, title:'School password expiring', make(c){
+  return { from:fakeSender(`${SCHOOL.name} IT Support`, R.pick(['it-support','helpdesk','tech']), SCHOOL, c.level),
+    subject:R.pick(['Action required: your password expires today','Your school account will be locked','Password reset needed']),
+    body:[[F('Dear Student,', 'Your school knows your name. “Dear Student” is a sign this went to lots of people.')],
+      [F(`Your school account password expires in ${R.pick(['3 hours','1 hour','24 hours'])}.`, 'A short deadline is a pressure trick.'), ' ',
+       F(R.pick(['If you do not update it, you will lose access to all your classes and grades.','If you ignore this, your account will be deleted.']), 'Scary threats are meant to make you act before you think.')],
+      ['Click below to keep your current password:'],
+      [fakeLink(R.pick(['Keep my password','Update password now']), SCHOOL, c.level, 'reset')],
+      ['Thank you,',' IT Support Team']],
+    hint:'Check the sender’s address letter by letter. Is it really the school?',
+    why:'This is phishing. School tech staff will never email you asking for your password. If you’re worried about your account, ask your teacher or tech coordinator in person.' }; }},
+
+{ id:'giftcard', d:2, title:'Staff member asking for gift cards', make(c){
+  const p=R.pick([...LEADERS, ...TEACHERS]), s=R.pick(STORES), n=R.pick(['two','three','four']), amt=R.pick(['$25','$50']);
+  return { from:freemailSender(p), subject:R.pick(['Quick favor','Are you available?','Need your help']),
+    body:[[`Hi ${ME.first}, ${R.pick(['are you at school right now?','are you busy?','can you help me with something?'])}`],
+      [F(`Please buy ${n} ${amt} ${s.name} gift cards for a ${R.pick(['staff surprise','teacher gift','class prize'])}.`, 'Gift cards are a favorite scam payment because they can’t be traced or refunded. No staff member would ask a student to buy them.'), ' I’ll pay you back tomorrow.'],
+      [F('Please don’t tell anyone, it’s a surprise.', 'Any adult who asks you to keep a secret from other adults is a giant red flag, online or offline.'), ' ',
+       F('Just reply with the codes on the back of the cards.', 'Once someone has the codes, the money is gone.')],
+      ['Sent from my phone']],
+    hint:`Would ${p.name} really ask a student for this?`,
+    why:'This is phishing, called an impersonation scam. The scammer pretends to be someone you trust. If you ever get a message like this, tell a trusted adult right away.' }; }},
+
+{ id:'delivery', d:2, title:'Failed package delivery', make(c){
+  const b=R.pick([B.swiftbox,B.parcelpath]);
+  return { from:fakeSender(`${b.name} Delivery`, R.pick(['track','delivery','notice']), b, c.level),
+    subject:`Delivery failed: package #${R.int(10000,99999)}`,
+    body:[[F(R.pick(['We tried to deliver your package but no one was home.','Your package is being held because the address was incomplete.']), 'Scammers send this to thousands of people, knowing some of them are expecting a package.')],
+      [F(`To reschedule, pay a ${R.pick(['$1.99','$2.49','$0.99','$3.50'])} redelivery fee within ${R.pick(['24 hours','12 hours','48 hours'])}.`, 'A small fee plus a deadline. The real goal is your family’s card number.')],
+      [fakeLink(`${b.domain}/redeliver`, b, c.level, 'pay')]],
+    hint:'Read the sender’s address slowly. Is it really the delivery company?',
+    why:'This is phishing. Delivery scams are some of the most common ones. If you’re expecting a package, check the tracking on the store’s real website or app.' }; }},
+
+{ id:'aicheat', d:2, title:'AI “test answers” tool', make(c){
+  const bot=R.pick(['StudyBot AI','AnswerGenie','HomeworkHero AI','TestMaster AI']);
+  const host=shadyHost([bot.toLowerCase().replace(/ ai$/,'').replace(/\s/g,'')+'-answers', 'free-ai-answers']);
+  return { from:{ name:bot, addr:`hello@${host}`, f:'You’ve never heard of this sender, and the address isn’t connected to anything you use.' },
+    subject:R.pick(['Get the answers to ANY test, 100% free','Never do homework again','Your teachers will never know']),
+    body:[[F(`Tired of homework? ${bot} knows the answers to every test your teacher gives.`, 'No tool knows every test. This bait is aimed at students, and using it would be cheating anyway.')],
+      [F('Your friends are already using it!', 'Peer pressure. They want you to feel left out.')],
+      [F('Just sign in with your school email and password to activate your free account.', 'Never type your school password into a site you got from a random email.')],
+      [F('Then install our browser extension so the answers appear automatically.', 'Installing unknown extensions can let strangers see everything you do in your browser.')],
+      [{ link:`Get ${bot}`, url:`http://${host}/get-extension`, f:`The bottom bar shows ${host}, an unknown site. Don’t download anything from it.` }]],
+    hint:'What does this email want you to hand over or install?',
+    why:'This is phishing. It goes after your school password and wants you to install software that could spy on you. It’s also built around cheating, which should make you suspicious right away.' }; }},
+
+{ id:'tagged', d:2, title:'“You were tagged in a photo”', make(c){
+  const b=R.pick(SOCIAL);
+  return { from:fakeSender(b.name, R.pick(['notify','alerts','no-reply']), b, c.level),
+    subject:R.pick(['Someone tagged you in a photo 📸','You were mentioned in a post','New photo of you!']),
+    body:[[F(R.pick(['Hi there,','Hello user,']), 'A real app you use would know your username.')],
+      [F('Someone you may know tagged you in a photo. See who it was before it’s gone!', 'Curiosity bait plus “before it’s gone” pressure.')],
+      [fakeLink(`${b.domain}/photo`, b, c.level, 'login?next=photo')]],
+    hint:'Hover the link and compare it with the link text.',
+    why:'This is phishing. Curiosity is a powerful trick. If you want to see a notification, open the app yourself instead of clicking an email link.' }; }},
+
+{ id:'ban', d:2, title:'Game account banned', make(c){
+  const b=R.pick(GAMES);
+  return { from:fakeSender(`${b.name} Security`, R.pick(['security','support','safety']), b, c.level),
+    subject:F(R.pick(['Your account has been BANNED','FINAL NOTICE: account suspended']), 'A shocking all-caps subject is meant to scare you into acting fast.'),
+    body:[[F(R.pick(['We detected cheating on your account and it has been banned.','Your account was reported for breaking the rules and is now suspended.']), 'A scary accusation makes you want to fix it right away.')],
+      [F(`To restore your account, verify your username, password, and parent’s email within ${R.pick(['12 hours','24 hours','6 hours'])}.`, 'It asks for your password and adds a deadline.')],
+      [fakeLink(R.pick(['Restore my account','Appeal the ban']), b, c.level, 'restore')]],
+    hint:`Look closely at the sender’s address. Is that ${b.name}’s real website?`,
+    why:`This is phishing. If you’re worried about a game account, open ${b.name} itself and check there. Never type your password into a page you got to from an email.` }; }},
+
+{ id:'receipt', d:2, title:'Fake receipt with phone number', make(c){
+  const s=R.pick([B.gamevault,B.shopnest,B.tunewave]);
+  const items={ GameVault:['Galaxy Racers Deluxe Pack','Robo Arena Season Pass','10,000 PixelPlay Gems'], ShopNest:['Wireless Headphones','Gaming Chair','Smart Watch'], TuneWave:['TuneWave Premium (1 year)','TuneWave Family Plan'] }[s.name];
+  const price=R.pick(['$49.99','$79.99','$129.00','$24.99']);
+  return { from:fakeSender(`${s.name} Billing`, R.pick(['billing','orders','receipts']), s, c.level),
+    subject:`Receipt: ${price} charged to your card`,
+    body:[[F(`Thank you for your purchase of ${R.pick(items)} (${price}).`, 'You didn’t buy anything. Fake receipts make you worry that money was taken.')],
+      [F(`If you did not make this purchase, call 1-888-555-01${R.int(10,99)} right away to cancel.`, 'The phone number goes to the scammers, who will ask for card numbers or try to get into your computer.')],
+      [F(`Refunds are only possible in the next ${R.pick(['2 hours','1 hour','24 hours'])}.`, 'A deadline to rush you.')]],
+    hint:'This one wants a phone call instead of a click. Is that any safer?',
+    why:'This is phishing. Not every scam uses a link; some want you to call. If you see a charge you don’t recognize, tell a parent and check the purchase history in the real store yourself.' }; }},
+
+{ id:'sponsor', d:2, title:'Fake sponsorship offer', make(c){
+  const org=R.pick(['Brandly Partnerships','InfluenceUp','StarCollab Agency']);
+  const host=shadyHost(['brandly-creators','influenceup-collabs','starcollab-agency']);
+  const amt=R.pick(['$500','$250','$1,000']);
+  return { from:{ name:org, addr:`collabs@${host}`, f:'A company you’ve never heard of, with an address that doesn’t match any real brand you know.' },
+    subject:F(`We want to pay you ${amt} to post about us!`, 'Big money for almost no work is too good to be true.'),
+    body:[[F('Hey superstar! We love your content and want you to be a brand ambassador.', 'They don’t use your name or say which content. This went to lots of people.')],
+      [F(`We’ll pay ${amt} per post. To get started, send us your parent’s bank account number so we can deposit your first payment.`, 'Never share bank account numbers with strangers. Scammers use them to take money, not give it.')],
+      [F('Keep this between us until the deal is final!', 'Anyone asking you to keep something secret from adults is a major red flag.')]],
+    hint:'What are they asking for, and who are they asking you to keep this from?',
+    why:'This is phishing. Fake sponsorships target kids who post online. Always show offers like this to a parent, and never keep secrets from trusted adults.' }; }},
+
+{ id:'fakefriend', d:2, title:'Friend’s “new account” asking for password or code', make(c){
+  const fr=c.friend, [dom,label]=R.pick(FREEMAIL);
+  const asksCode=R.chance(.5);
+  return { from:{ name:fr.name, addr:`${fr.first.toLowerCase()}${R.pick(['.gamer','.official','xo','.new',''])}${R.int(10,99)}@${dom}`, f:`It uses ${fr.first}’s name, but it isn’t ${fr.first}’s school address (${fr.addr}). Anyone can make a ${label} account with a friend’s name.` },
+    subject:R.pick(['new email!!','hey its me','its me, new account']),
+    body:[[F(`hey its ${fr.first}! I got a new email, my old one stopped working`, 'Scammers often claim an old account “stopped working” to explain why the address looks different.')],
+      asksCode
+        ? [F('i accidentally had my login code sent to your email. can you send it to me real quick?', 'Login codes are like keys. Whoever has the code can get into the account, possibly yours.')]
+        : [F('can you send me your school password so i can turn in our group project? mine isn’t working', 'Never share your password, not even with a real friend.')],
+      [F('hurry pls, it’s due in 10 min!!', 'Rushing you is a pressure trick.')]],
+    hint:`Is this really ${fr.first}’s school email address?`,
+    why:`This is phishing. Someone is pretending to be ${fr.first}. If a friend asks for a password or code, check with them in person. A real friend will understand.` }; }},
+
+{ id:'lunch', d:2, title:'Lunch account payment threat', make(c){
+  const owed=`$${R.int(8,30)}.${R.pick(['00','50','25','75'])}`;
+  return { from:fakeSender(`${SCHOOL.name} Cafeteria`, R.pick(['cafeteria','lunch','payments']), SCHOOL, c.level),
+    subject:F('URGENT: negative lunch balance', 'All-caps urgency is a pressure trick.'),
+    body:[[`Your lunch account balance is -${owed}.`],
+      [F('If you don’t pay today, you will not get lunch tomorrow.', 'Your school would contact your parents, not threaten you.')],
+      [F('Pay with your parent’s card here:', 'A student shouldn’t be entering a parent’s card number from an email link.'), ' ', fakeLink(`${SCHOOL.domain}/lunch`, SCHOOL, c.level, 'pay')]],
+    hint:'Who would your school really contact about money?',
+    why:'This is phishing. Schools talk to parents about lunch money directly. A scary message sent to a student with a payment link is a scam.' }; }},
+
+{ id:'premium', d:2, title:'Free premium that needs a card', make(c){
+  const b=R.pick([B.tunewave,B.tubestar]);
+  return { from:fakeSender(b.name, R.pick(['offers','promo','premium']), b, c.level),
+    subject:F(`Get ${b.name} Premium FREE for a whole year!`, 'A whole year free, out of nowhere, is suspicious.'),
+    body:[[F('You’ve been selected for a special student offer.', 'You didn’t sign up for anything. “You’ve been selected” is a common hook.')],
+      [F('To verify your age, enter your parent’s credit card number. You won’t be charged!', 'A free offer shouldn’t need a credit card. “You won’t be charged” is how scammers get card numbers.')],
+      [fakeLink(R.pick(['Claim free Premium',`${b.domain}/premium`]), b, c.level, 'claim')]],
+    hint:'Why would something free need a credit card?',
+    why:`This is phishing. Real offers show up inside the ${b.name} app. Never enter a parent’s card number from an email.` }; }},
+
+{ id:'honors', d:2, title:'Award that needs a fee', make(c){
+  const org=R.pick(['Young Achievers Honor Society','National Junior Scholars League','Future Leaders Award Council']);
+  const host=shadyHost(['young-achievers-award','junior-scholars','future-leaders-award']);
+  return { from:{ name:org, addr:`awards@${host}`, f:'An organization you’ve never heard of, not your school.' },
+    subject:F(`Congratulations ${ME.first}! You’ve been selected for an award`, 'Flattery makes you want to say yes without checking.'),
+    body:[[`Your outstanding grades have earned you a place in the ${org}.`],
+      [F(`To accept, pay a $${R.pick(['35','49','25'])} processing fee by ${R.pick(DAYS)}.`, 'Real honors don’t ask students to pay a fee by email, especially with a deadline.')],
+      [{ link:'Accept my award', url:`http://${host}/accept`, f:`The bottom bar shows ${host}, not your school or anyone you know.` }]],
+    hint:'Did you hear about this award from your school?',
+    why:'This is phishing. Real awards come through your school and teachers. If you get one like this, show it to a parent or teacher.' }; }},
+
+{ id:'video', d:3, group:'friend', title:'Hacked friend sends a video link', make(c){
+  const fr=c.friend, b=R.pick([B.tubestar,B.snapgram]), what=R.pick(['video','photo']);
+  return { from:{ name:fr.name, addr:fr.addr },
+    subject:F(R.pick([`omg is this you??`,`is this you in this ${what}??`,'you need to see this lol']), 'A shocking question about you is bait to make you click without thinking.'),
+    body:[[F(`Hey!! Is this you in this ${what}?? Everyone’s already seen it 😂😂`, 'It tries to make you embarrassed and worried, so you click fast.')],
+      [fakeLink(`watch the ${what}`, b, c.level, `watch?v=${R.int(1000,9999)}`)]],
+    hint:`The sender really is ${fr.first}’s school address. So where does the link go?`,
+    why:`This is phishing, even though it really came from ${fr.first}’s account. Accounts get hacked, and scammers use them to message friends. If a friend sends something strange, ask them in person before you click.` }; }},
+
+{ id:'copyright', d:3, title:'Channel will be deleted', make(c){
+  const b=R.pick([B.tubestar,B.chatterbox,B.tunewave]);
+  return { from:fakeSender(`${b.name} Support`, R.pick(['copyright','appeals','legal']), b, c.level),
+    subject:F(R.pick(['Final warning: your account will be deleted','Copyright violation: action needed']), '“Final warning” and legal-sounding words are designed to scare you.'),
+    body:[[F(`Your ${b.name} account has received ${R.pick(['3','2'])} copyright strikes and will be permanently deleted in 24 hours.`, 'A big threat with a deadline. Real warnings show up inside the app too, so you can check there.')],
+      ['To appeal, verify your account information below:'],
+      [F('Username, password, and date of birth', 'No real company asks you to send your password from an email link.')],
+      [fakeLink('Appeal now', b, c.level, 'verify')]],
+    hint:'If you were worried this was real, what could you check without clicking anything in this email?',
+    why:'This is phishing. If you ever think one of your accounts has a problem, open the app or type the website address yourself instead of using the email’s link.' }; }},
+
+{ id:'docfake', d:3, title:'Fake file share', make(c){
+  const p=R.pick([...LEADERS, TEACHERS[0], TEACHERS[1]]);
+  const title=R.pick(['Report Cards: All Students','Answer Key: Unit 4 Test','Class Photos (private)','Next Year’s Class Lists']);
+  return { from:fakeSender(`${p.name} (via DocuDrive)`, R.pick(['share','drive-shares','docs']), B.docudrive, c.level),
+    subject:`${p.name} shared “${title}” with you`,
+    body:[[F(`${p.name} shared a document with you.`, `Why would ${p.name} share “${title}” with a student? That doesn’t make sense, and the tempting title is bait.`)],[title],
+      [fakeLink('Open in DocuDrive', B.docudrive, c.level, 'signin')],
+      [F('Sign in with your school password to view this file.', 'Being asked for your password right after clicking an email link is the most common way passwords get stolen.')]],
+    hint:'Compare this with a real DocuDrive share. Check the address and the link.',
+    why:'This is phishing. Fake file shares can look almost exactly like real ones. Check the sender’s address and the link, and be suspicious of files that don’t make sense for you to receive.' }; }},
+
+{ id:'grade', d:3, title:'Teacher impersonation about grades', make(c){
+  const t=R.pick(TEACHERS);
+  return { from:freemailSender(t),
+    subject:F(`URGENT: you are failing ${t.subj}`, 'Scary news in all caps is designed to make you panic.'),
+    body:[[`${ME.first},`],[F('Your grade has dropped to an F and I have to tell your parents tonight.', 'A teacher would talk to you in class, not send scary news with a deadline.')],
+      ['Log in to see which assignments are missing:'],
+      [fakeLink(`grades.${SCHOOL.domain}`, SCHOOL, c.level, 'login', {force:'prefix'})]],
+    hint:'Read the whole link address in the bottom bar. Which part comes right before the first slash?',
+    why:'This is phishing, and a sneaky one. Scammers use real teachers’ names. If you’re worried about a grade, ask your teacher or open the grade portal yourself.' }; }},
+
+{ id:'signin', d:3, title:'Fake “unusual sign-in” alert', make(c){
+  const b=R.pick([...GAMES, ...SOCIAL]);
+  return { from:fakeSender(b.name, R.pick(['security','no-reply','alerts']), b, c.level),
+    subject:`Unusual sign-in to your ${b.name} account`,
+    body:[[`Hi ${ME.user},`],
+      [`We noticed a sign-in from a new device in ${R.pick(['another country','Brazil','Russia','an unknown location'])}.`],
+      [F('If you don’t secure your account within 24 hours, it will be locked forever.', 'Real security alerts don’t threaten you with a deadline.')],
+      [F('Confirm your password here to secure your account:', 'A real alert tells you to open the app yourself. It never asks you to type your password from an email link.'), ' ', fakeLink(R.pick(['Secure my account','Yes, secure it now']), b, c.level, 'secure')]],
+    hint:'Compare this with a real security alert. What does a real one tell you to do?',
+    why:`This is phishing. It even uses your username, which makes it look real. Real alerts tell you to open ${b.name} yourself and change your password there.` }; }},
+
+{ id:'closure', d:3, title:'Fake schedule change', make(c){
+  return { from:fakeSender(`${SCHOOL.name} Office`, R.pick(['office','announcements','alerts']), SCHOOL, c.level),
+    subject:R.pick(['Schedule change for tomorrow','Storm update: new class schedule']),
+    body:[[R.pick(['Because of the storm,','Because of a power outage,']) + ' tomorrow’s class schedule has changed.'],
+      [F('Sign in with your school email and password to see your new schedule.', 'Your school would just tell you the schedule. It wouldn’t make you sign in through an email link.')],
+      [fakeLink(`${SCHOOL.domain}/schedule`, SCHOOL, c.level, 'schedule')]],
+    hint:'Check the sender’s address and hover the link.',
+    why:'This is phishing. Scammers like to copy real-sounding school news. Real schedule changes come from your school’s real address and don’t need your password.' }; }},
+
+{ id:'parentcode', d:3, title:'Parent impersonation asking for a code', make(c){
+  const who=R.pick(['Mom','Dad']), [dom,label]=R.pick(FREEMAIL);
+  return { from:{ name:who, addr:`${who.toLowerCase()}.newphone${R.int(10,99)}@${dom}`, f:`You don’t know this address. Anyone can make a ${label} account and call themselves ${who}.` },
+    subject:'it’s me, I lost my phone',
+    body:[[F(`Hi sweetie, it’s ${who}. I lost my phone and I’m using a friend’s email.`, 'This explains away the strange address. Scammers use this exact story.')],
+      [F('I’m sending a 6-digit code to your phone. Please email it back to me right away.', 'Never share a verification code. Codes let someone get into an account.')],
+      [F('Don’t call me, I can’t talk right now.', 'Telling you not to call is a trick to stop you from checking.')]],
+    hint:'How could you check whether this is really your parent?',
+    why:`This is phishing. Scammers pretend to be family. Call your parent’s real number, or ask a teacher to help you reach them, before doing anything.` }; }},
+];
+
+// ---------- REAL (SAFE) TEMPLATES ----------
+const SAFE = [
+{ id:'teacher', d:1, title:'Teacher class reminder', make(c){
+  const t=R.pick(TEACHERS), slug=t.subj.toLowerCase().replace(/\s/g,'-'), day=R.pick(DAYS);
+  const v=R.int(0,2);
+  const body = [
+    [['Hi class,'],[`Our ${t.subj} quiz is moving to ${day} so we get one more day to practice.`],['Bring a pencil and your notes.',` ${t.name}`]],
+    [['Hi everyone,'],[`The study guide for our next ${t.subj} test is on the class page: `, L(`${SCHOOL.domain}/${slug}/study-guide`, `https://${SCHOOL.domain}/${slug}/study-guide`)],['Come to lunch help on Wednesday if you have questions.',` ${t.name}`]],
+    [['Hi class,'],[`Your ${t.subj} projects are due next ${day}.`,' Remember to put your name on every page.'],['Let me know if you need more time.',` ${t.name}`]],
+  ][v];
+  return { from:{ name:t.name, addr:`${t.addr}@${SCHOOL.domain}` }, subject:[`Quiz moved to ${day}`,'Study guide is posted','Project reminder'][v], body,
+    hint: v===1?'Hover the link. Does the bottom bar match the link text?':'What would a scammer get out of this email?',
+    why:`This one is real. It comes from ${t.name}’s ${SCHOOL.domain} address${v===1?', the link goes exactly where it says,':''} and it’s normal class news that doesn’t ask for anything private.` }; }},
+
+{ id:'library', d:1, title:'Library book due', make(c){
+  const book=R.pick(['Hatchet','Wonder','The Giver','Holes','A Wrinkle in Time','Number the Stars']);
+  return { from:{ name:`${SCHOOL.name} Library`, addr:`library@${SCHOOL.domain}` }, subject:'Your book is due soon',
+    body:[[`Hi ${ME.first},`],[`Just a reminder that ${book} is due back this ${R.pick(DAYS)}.`,' You can renew it at the front desk if you need more time.'],['Happy reading!',' Mrs. Okafor, Library']],
+    hint:'Is this email asking you to click anything, pay anything, or type anything?',
+    why:'This one is real. It uses your name, comes from the school’s address, has no links, and doesn’t ask for anything private.' }; }},
+
+{ id:'coach', d:1, title:'Coach practice update', make(c){
+  const sport=R.pick(['basketball','soccer','volleyball','cross country']), coach=R.pick([['Coach Daniels','r.daniels'],['Coach Reyes','m.reyes']]);
+  return { from:{ name:coach[0], addr:`${coach[1]}@${SCHOOL.domain}` }, subject:`${cap(sport)} practice moved to the gym ${R.pick(DAYS)}`,
+    body:[['Team,'],['Because rain is in the forecast, practice is moving inside to the gym.',` Same time, ${R.pick(['3:15','3:30','3:45'])}.`],['Bring indoor shoes.',` ${coach[0]}`]],
+    hint:'What would a scammer get out of this email?',
+    why:'This one is real. It comes from a school address and just shares information. It doesn’t ask you to click, pay, or share anything.' }; }},
+
+{ id:'trip', d:1, title:'Field trip permission slip', make(c){
+  const place=R.pick(['science museum','aquarium','zoo','history center','planetarium']);
+  return { from:{ name:`${SCHOOL.name} Office`, addr:`office@${SCHOOL.domain}` }, subject:`Field trip permission slip: ${place}`,
+    body:[['Families and students,'],[`The 7th grade trip to the ${place} is coming up next month.`,` Permission slips are due to homeroom teachers by next ${R.pick(DAYS)}.`],
+      ['Download the form here: ', L(`${SCHOOL.domain}/forms/field-trip`, `https://${SCHOOL.domain}/forms/field-trip`)],['Questions? Call the front office.']],
+    hint:'Check the sender and hover the link.',
+    why:'This one is real. The address and the link both belong to the school, and the link goes where it says.' }; }},
+
+{ id:'cafe', d:1, title:'Lunch menu', make(c){
+  return { from:{ name:`${SCHOOL.name} Cafeteria`, addr:`cafeteria@${SCHOOL.domain}` }, subject:'Next week’s lunch menu',
+    body:[['Hi everyone!'],['Next week’s menu is posted outside the cafeteria.',` ${R.pick(DAYS)} is ${R.pick(['pizza day','taco day','breakfast-for-lunch day'])}, and the salad bar is back.`],['See you at lunch!',' Ms. Ruiz']],
+    hint:'Is this email asking you for anything?',
+    why:'This one is real. A school address, everyday news, and nothing to click or hand over.' }; }},
+
+{ id:'club', d:1, title:'Club meeting', make(c){
+  const club=R.pick([['Robotics','Mr. Lopez','a.lopez','Bring at least one sketch for our competition robot.'],['Art Club','Ms. Fontaine','r.fontaine','Bring an old T-shirt for painting.'],['Chess Club','Mr. Hayes','t.hayes','We’re starting a tournament bracket.'],['Yearbook','Ms. Nguyen','l.nguyen','Bring any photos you took at the fall festival.']]);
+  return { from:{ name:club[1], addr:`${club[2]}@${SCHOOL.domain}` }, subject:`${club[0]}: meeting this week`,
+    body:[[`${club[0]} members,`],[`We meet ${R.pick(DAYS)} after school in Room ${R.int(5,30)}.`,` ${club[3]}`],['See you there!',` ${club[1]}`]],
+    hint:'Check the sender’s address. Does anything seem off?',
+    why:'This one is real. It’s from a teacher’s school address and just shares club plans.' }; }},
+
+{ id:'news', d:1, title:'School newsletter', make(c){
+  return { from:{ name:`${SCHOOL.name} Office`, addr:`news@${SCHOOL.domain}` }, subject:'This week at Jax Academy',
+    body:[['Hello families and students!'],[R.pick(['Congratulations to our science bowl team on second place!','Thank you to everyone who donated to the food drive!','Our fall concert was a big success.'])],
+      ['Read the full newsletter here: ', L(`${SCHOOL.domain}/news`, `https://${SCHOOL.domain}/news`)]],
+    hint:'Hover the link and check where it goes.',
+    why:'This one is real. It comes from the school, the link goes to the school’s own website, and it doesn’t ask for anything.' }; }},
+
+{ id:'picture', d:1, title:'Picture day reminder', make(c){
+  return { from:{ name:`${SCHOOL.name} Office`, addr:`office@${SCHOOL.domain}` }, subject:`Picture day is ${R.pick(DAYS)}`,
+    body:[['Students,'],['Picture day is coming up!',' Wear your dress uniform and bring your best smile.'],['Order forms were sent home in your folder.']],
+    hint:'Does this ask you to click, pay, or share anything?',
+    why:'This one is real. It’s normal school news from the school’s address. Notice it says forms were sent home on paper, not through a link.' }; }},
+
+{ id:'spirit', d:1, title:'Spirit week', make(c){
+  return { from:{ name:'Student Council', addr:`stuco@${SCHOOL.domain}` }, subject:'Spirit week is next week! 🎉',
+    body:[['Get ready, Jax Academy!'],[`${R.pick(['Monday is pajama day','Tuesday is crazy hat day','Wednesday is team jersey day'])}, and Friday is school colors day.`],['Show your spirit!',' Your Student Council']],
+    hint:'Exciting emails aren’t always scams. Check who sent it.',
+    why:'This one is real. It’s excited, but it comes from a school address and doesn’t ask for anything. Excitement alone doesn’t make something a scam.' }; }},
+
+{ id:'bookfair', d:1, title:'Book fair', make(c){
+  return { from:{ name:`${SCHOOL.name} Library`, addr:`library@${SCHOOL.domain}` }, subject:`The book fair starts ${R.pick(['Monday','Tuesday'])}`,
+    body:[['Hi readers,'],[`The book fair will be in the library ${R.pick(['all next week','for the next two weeks'])}.`,' Your class will visit on its library day.'],['Families can also stop by after school.',' Mrs. Okafor']],
+    hint:'What would a scammer get out of this email?',
+    why:'This one is real. School address, school news, nothing to click or share.' }; }},
+
+{ id:'praise', d:1, title:'Teacher feedback', make(c){
+  const t=R.pick(TEACHERS);
+  return { from:{ name:t.name, addr:`${t.addr}@${SCHOOL.domain}` }, subject:R.pick(['Great work today','Nice job on your project']),
+    body:[[`Hi ${ME.first},`],[`I wanted to tell you that your ${t.subj} work this week was really thoughtful.`,' Keep it up!'],[t.name]],
+    hint:'Nice messages can be real too. Check the sender.',
+    why:`This one is real. It’s from ${t.name}’s school address, uses your name, and doesn’t ask for anything.` }; }},
+
+{ id:'mass', d:1, title:'School Mass', make(c){
+  return { from:{ name:'Campus Ministry', addr:`ministry@${SCHOOL.domain}` }, subject:`School Mass this ${R.pick(['Wednesday','Friday'])}`,
+    body:[['Students,'],[`Our school Mass is this week at ${R.pick(['8:30','9:00'])} in the church.`,' The 7th grade will be leading the readings.'],['Please wear your dress uniform.']],
+    hint:'Check the sender’s address.',
+    why:'This one is real. It comes from the school’s address, shares school news, and asks for nothing private.' }; }},
+
+{ id:'party', d:1, group:'friend', title:'Friend birthday invite', make(c){
+  const fr=c.friend;
+  return { from:{ name:fr.name, addr:fr.addr }, subject:'my birthday party!!',
+    body:[[`hey ${ME.first}! my birthday party is ${R.pick(['Saturday','Sunday'])} at the park 🎂`],['my mom said you can come, just ask your parents!'],['hope you can make it']],
+    hint:'Is this asking for anything risky?',
+    why:`This one is real. It’s from ${fr.first}’s school address, sounds like ${fr.first}, has no links, and even says to ask your parents.` }; }},
+
+{ id:'friendq', d:2, group:'friend', title:'Friend homework question', make(c){
+  const fr=c.friend;
+  const q=R.pick(['hey, what page was the math homework on? i left my planner at school 😅','did you finish the reading for English? how many chapters was it?','are we supposed to bring our science notebooks tomorrow?']);
+  return { from:{ name:fr.name, addr:fr.addr }, subject:R.pick(['homework?','quick question','hey']),
+    body:[[q],['thanks!! see you tomorrow']],
+    hint:'Does this sound like a normal message from a friend? Is it asking for anything risky?',
+    why:`This one is real. It comes from ${fr.first}’s school account, sounds like a normal question, has no links, and asks for nothing private.` }; }},
+
+{ id:'gamenews', d:2, title:'Real game newsletter', make(c){
+  const b=R.pick(GAMES);
+  return { from:{ name:b.name, addr:`news@${b.domain}` }, subject:R.pick(['New season starts Friday! 🚀','Big update coming this weekend']),
+    body:[[`Hi ${ME.user},`],['A new season is coming with new maps and challenges.'],[`Open ${b.name} to see what’s new, or read the patch notes: `, L(`${b.domain}/news`, `https://${b.domain}/news`)]],
+    hint:'It’s exciting, but is it asking for anything? Where does the link go?',
+    why:`This one is real. It comes from ${b.name}’s real address, uses your username, the link goes to ${b.domain}, and it doesn’t ask for a password or payment.` }; }},
+
+{ id:'share', d:3, title:'Real file share from a teacher', make(c){
+  const t=R.pick(TEACHERS), doc=R.pick(['Lab Report Template','Essay Rubric','Reading Log','Vocabulary List','Project Checklist']);
+  return { from:{ name:`${t.name} (via DocuDrive)`, addr:`drive-shares-noreply@${B.docudrive.domain}` }, subject:`${t.name} shared “${doc}” with you`,
+    body:[[`${t.name} (${t.addr}@${SCHOOL.domain}) shared a document with you.`],[doc],
+      [L('Open in DocuDrive', `https://${B.docudrive.domain}/d/${doc.toLowerCase().replace(/\s/g,'-')}`)],['You received this because someone shared a file with your school account.']],
+    hint:'Who shared it, and where does the link really go?',
+    why:`This one is real. It comes from DocuDrive’s real address, it was shared by ${t.name}’s school account, the link goes to ${B.docudrive.domain}, and it’s a file that makes sense for class.` }; }},
+
+{ id:'alert', d:3, title:'Real security alert (no link)', make(c){
+  const b=R.pick([...GAMES, ...SOCIAL]);
+  return { from:{ name:b.name, addr:`no-reply@${b.domain}` }, subject:`New sign-in to your ${b.name} account`,
+    body:[[`Hi ${ME.user},`],[`We noticed a new sign-in to your account on a ${R.pick(['Chromebook','tablet','laptop'])}.`],['If this was you, you don’t need to do anything.'],
+      [`If it wasn’t you, open the ${b.name} app yourself and change your password in Settings.`],[`The ${b.name} Team`]],
+    hint:'Does this email have any links? Where does it tell you to go?',
+    why:`This one is real. Honest security alerts often look like this: they use your username, have no link to click, and tell you to go to the app yourself.` }; }},
+
+{ id:'pwchanged', d:3, title:'Real password-change notice', make(c){
+  return { from:{ name:`${SCHOOL.name} Tech`, addr:`tech@${SCHOOL.domain}` }, subject:'Your school password was changed',
+    body:[[`Hi ${ME.first},`],[`Your school account password was changed ${R.pick(['today','this morning','yesterday afternoon'])} on a ${R.pick(['Chromebook','school laptop','lab computer'])}.`],['If you did this, no action is needed.'],['If you didn’t, tell your teacher or the tech office right away.']],
+    hint:'Compare this with a fake password email. Does this one ask you to click or type anything?',
+    why:'This one is real. It comes from the school’s real address, has no link, and tells you to talk to a person if something is wrong, not to type your password anywhere.' }; }},
+];
+
+// =====================================================================
+//  GAME ENGINE
+// =====================================================================
+const LEVELS = {
+  rookie:    { label:'Rookie',    weights:{1:4, 2:2, 3:0.4} },
+  inspector: { label:'Inspector', weights:{1:1.5, 2:2, 3:1.6} },
+  expert:    { label:'Expert',    weights:{1:0.4, 2:1.5, 3:3.5} },
+};
+const PER_ROUND = { phish:7, safe:5 };
+
+function colorFor(name){ let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))%360; return `hsl(${h} 45% 42%)`; }
+
+function makeCtx(level){
+  const fr=R.pick(FRIENDS);
+  return { level, friend:{ name:fr[0], first:fr[0].split(' ')[0], addr:`${fr[1]}@${SCHOOL.domain}` } };
+}
+function build(tpl, ctx, phish){
+  const e = tpl.make(ctx);
+  return Object.assign(e, { id:tpl.id, tid:tpl.id, d:tpl.d, phish, color:colorFor(e.from.name) });
+}
+function weightedTake(list, n, weights, groups){
+  const pool=list.slice(), out=[];
+  while(out.length<n && pool.length){
+    const avail=pool.filter(t=>!(t.group && groups.has(t.group)));
+    if(!avail.length) break;
+    const o=weighted(avail.map(t=>({t, w:weights[t.d]})));
+    pool.splice(pool.indexOf(o.t),1);
+    if(o.t.group) groups.add(o.t.group);
+    out.push(o.t);
+  }
+  return out;
+}
+function buildRound(level){
+  const ctx=makeCtx(level), w=LEVELS[level].weights, groups=new Set();
+  const picks=[...weightedTake(PHISH, PER_ROUND.phish, w, groups).map(t=>build(t,ctx,true)),
+               ...weightedTake(SAFE, PER_ROUND.safe, w, groups).map(t=>build(t,ctx,false))];
+  const round=picks.map(e=>({e, k:e.d+Math.random()*1.3})).sort((a,b)=>a.k-b.k).map(x=>x.e);
+  let mins=7*60+40+R.int(0,25);
+  round.forEach(e=>{ mins+=R.int(12,40); const h=Math.floor(mins/60), m=mins%60;
+    e.when=`${((h+11)%12)+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`; });
+  return round;
+}
+
+// ---------- shared helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const subjText=e=>typeof e.subject==='object'?e.subject.t:e.subject;
+function flagList(e){
+  const out=[];
+  if(typeof e.subject==='object') out.push({key:'subj', f:e.subject.f});
+  if(e.from.f) out.push({key:'from', f:e.from.f});
+  e.body.forEach((p,pi)=>p.forEach((s,si)=>{ if(typeof s==='object' && s.f) out.push({key:`b${pi}_${si}`, f:s.f}); }));
+  return out;
+}
+const HOVER_MSG = matchMedia('(hover:none)').matches ? 'Tap a link to see where it really goes' : 'Hover over a link to see where it really goes';
+function hostOf(url){ return url.replace(/^https?:\/\//,'').split('/')[0]; }
+function showUrl(url){
+  const u=$('statusUrl');
+  if(!url){ u.textContent=HOVER_MSG; u.classList.remove('warn'); return; }
+  u.textContent=url; u.classList.toggle('warn', !SAFE_HOSTS.has(hostOf(url)));
+}
+
+// Builds the email's HTML. marks = which pieces are flagged.
+function emailHTML(e, marks){
+  const seg=(key, inner, url)=>{
+    const cls='seg'+(marks[key]?' marked':'');
+    return url ? `<a href="#" class="lnk ${cls}" data-key="${key}" data-url="${esc(url)}">${inner}</a>`
+               : `<span class="${cls}" role="button" tabindex="0" data-key="${key}">${inner}</span>`;
+  };
+  const body=e.body.map((p,pi)=>'<p>'+p.map((s,si)=>{
+    const key=`b${pi}_${si}`;
+    if(typeof s==='string') return /^\s+$/.test(s)?s:seg(key,esc(s));
+    if(s.link) return seg(key,esc(s.link),s.url);
+    return seg(key,esc(s.t));
+  }).join('')+'</p>').join('');
+  return `<h1 class="subject">${seg('subj',esc(subjText(e)))}</h1>
+    <div class="from"><div class="avatar" style="background:${e.color}" aria-hidden="true">${esc(e.from.name[0].toUpperCase())}</div>
+      <div><div class="name">${esc(e.from.name)}</div><div class="addr">${seg('from','&lt;'+esc(e.from.addr)+'&gt;')}</div></div></div>
+    <div class="to">To: ${ME.addr} &nbsp; ${e.when||''}</div>
+    <div class="body">${body}</div>`;
+}
+function wireLinks(root){
+  root.querySelectorAll('[data-url]').forEach(el=>{
+    el.addEventListener('mouseenter',()=>showUrl(el.dataset.url));
+    el.addEventListener('focus',()=>showUrl(el.dataset.url));
+    el.addEventListener('mouseleave',()=>showUrl(null));
+    el.addEventListener('blur',()=>showUrl(null));
+  });
+}
+function numberFlags(root, e, marks, outlineMissed){
+  flagList(e).forEach((f,i)=>{
+    const el=root.querySelector(`[data-key="${f.key}"]`); if(!el) return;
+    el.insertAdjacentHTML('beforeend',`<span class="num">${i+1}</span>`);
+    if(outlineMissed && !marks[f.key]) el.classList.add('missed');
+  });
+}
+
+// ---------- game ----------
+let EMAILS=[], S;
+function startGame(level){
+  EMAILS=buildRound(level);
+  S={ level, score:0, flagsFound:0, flagsTotal:EMAILS.reduce((a,e)=>a+flagList(e).length,0), decided:{}, marks:{}, hinted:{}, current:null, correct:0 };
+  $('intro').hidden=true; $('end').hidden=true; $('app').hidden=false; $('stats').hidden=false; $('status').hidden=false;
+  $('sTotal').textContent=EMAILS.length; $('sLevel').textContent=LEVELS[level].label;
+  if(matchMedia('(max-width:760px)').matches){ $('app').classList.remove('reading'); renderList(); }
+  else openMail(EMAILS[0].id);
+}
+
+function renderList(){
+  $('mailList').innerHTML = EMAILS.map(e=>{
+    const d=S.decided[e.id]; let res='';
+    if(d) res=`<div class="res ${d.correct?'ok':'bad'}">${d.correct?'✓':'✗'} You said ${d.choice==='phish'?'phishing':'safe'}</div>`;
+    return `<button class="mail ${S.current===e.id?'active':''} ${d?'':'unread'}" data-id="${e.id}">
+      <div class="row1"><span class="who">${esc(e.from.name)}</span><span class="when">${e.when}</span></div>
+      <div class="subj">${esc(subjText(e))}</div>${res}</button>`;
+  }).join('');
+  $('mailList').querySelectorAll('.mail').forEach(b=>b.onclick=()=>openMail(b.dataset.id));
+  $('sScore').textContent=S.score; $('sDone').textContent=Object.keys(S.decided).length; $('sFlags').textContent=S.flagsFound;
+}
+
+function openMail(id){
+  S.current=id; const e=EMAILS.find(x=>x.id===id); const d=S.decided[id]; const m=S.marks[id]||{};
+  $('app').classList.add('reading');
+  let html=`<button class="back" id="backBtn">← Back to inbox</button>`;
+  if(!d) html+=`<div class="tool"><span aria-hidden="true">🔍</span><span>Click anything suspicious to flag it.</span><span class="found" id="foundCt">${Object.keys(m).length} flagged</span></div>`;
+  html+=`<div class="${d?'done':''}" id="mailBody">${emailHTML(e,m)}</div>`;
+  if(!d){
+    html+=`<div class="actions"><button class="btn safe" id="safeBtn">✅ Mark as safe</button>
+      <button class="btn phish" id="phishBtn">🚩 Report phishing</button>
+      <button class="btn ghost" id="hintBtn">💡 Hint</button></div>
+      <div id="hintBox">${S.hinted[id]?`<div class="hint">${esc(e.hint)}</div>`:''}</div>`;
+  } else html+=verdictHTML(e);
+  const root=$('readInner'); root.innerHTML=html; $('read').scrollTop=0;
+  $('backBtn').onclick=()=>{ $('app').classList.remove('reading'); S.current=null; renderList(); };
+  wireLinks(root);
+  root.querySelectorAll('.seg').forEach(el=>{
+    const act=ev=>{ ev.preventDefault(); if(!S.decided[id]) toggleMark(e,el); if(el.dataset.url) showUrl(el.dataset.url); };
+    el.addEventListener('click',act);
+    el.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' ') act(ev); });
+  });
+  if(!d){
+    $('safeBtn').onclick=()=>decide(e,'safe');
+    $('phishBtn').onclick=()=>decide(e,'phish');
+    $('hintBtn').onclick=()=>{ S.hinted[id]=true; $('hintBox').innerHTML=`<div class="hint">${esc(e.hint)}</div>`; };
+  } else { $('nextBtn').onclick=goNext; numberFlags(root.querySelector('#mailBody'), e, m, true); }
+  renderList();
+}
+
+function toggleMark(e, el){
+  const key=el.dataset.key, m=S.marks[e.id]=S.marks[e.id]||{};
+  if(m[key]){ delete m[key]; el.classList.remove('marked'); } else { m[key]=true; el.classList.add('marked'); }
+  const c=$('foundCt'); if(c) c.textContent=`${Object.keys(m).length} flagged`;
+}
+
+function decide(e, choice){
+  const fl=flagList(e), m=S.marks[e.id]||{}, keys=new Set(fl.map(f=>f.key));
+  const hits=fl.filter(f=>m[f.key]).length, misses=Object.keys(m).filter(k=>!keys.has(k)).length;
+  const correct=(choice==='phish')===e.phish, pts=(correct?100:0)+hits*20-misses*5;
+  S.score=Math.max(0,S.score+pts); S.flagsFound+=hits; if(correct) S.correct++;
+  S.decided[e.id]={choice,correct,hits,misses,pts};
+  openMail(e.id);
+}
+
+function verdictHTML(e){
+  const d=S.decided[e.id], fl=flagList(e), m=S.marks[e.id]||{};
+  const title=d.correct?(e.phish?'Good catch. This is phishing.':'Right. This email is safe.')
+                       :(e.phish?'Careful, this one is phishing.':'Not quite. This email is actually safe.');
+  let list='';
+  if(fl.length) list=`<p style="margin:12px 0 0"><b>Red flags:</b> you found ${d.hits} of ${fl.length}.</p><ol>`+
+    fl.map((f,i)=>`<li><span class="mark" aria-label="${m[f.key]?'found':'missed'}">${m[f.key]?'✓':'○'}</span><span><span class="num">${i+1}</span> ${esc(f.f)}</span></li>`).join('')+'</ol>';
+  const extra=d.misses?` (${d.misses} marked ${d.misses===1?'piece wasn’t a red flag':'pieces weren’t red flags'}, −${d.misses*5})`:'';
+  const last=Object.keys(S.decided).length===EMAILS.length;
+  return `<div class="verdict ${d.correct?'ok':'bad'}"><h3>${title}</h3><p style="margin:0">${esc(e.why)}</p>${list}
+    <p class="pts" style="margin:12px 0 0">${d.pts>=0?'+':''}${d.pts} points${extra}</p></div>
+    <div class="actions"><button class="btn primary" id="nextBtn">${last?'See my results':'Next email'}</button></div>`;
+}
+function goNext(){ const n=EMAILS.find(x=>!S.decided[x.id]); if(n) openMail(n.id); else showEnd(); }
+
+function showEnd(){
+  const total=EMAILS.length, c=S.correct;
+  const rank=c===total?'Master Inspector':c>=10?'Senior Inspector':c>=7?'Inspector in Training':'Rookie Inspector';
+  const missedPhish=EMAILS.filter(e=>e.phish&&!S.decided[e.id].correct).length;
+  const blockedSafe=EMAILS.filter(e=>!e.phish&&!S.decided[e.id].correct).length;
+  let note='';
+  if(missedPhish) note+=`<p>You let ${missedPhish} phishing ${missedPhish===1?'email':'emails'} through. Look back at the red flags you missed.</p>`;
+  if(blockedSafe) note+=`<p>You reported ${blockedSafe} real ${blockedSafe===1?'email':'emails'} as phishing. Being careful is good, but checking the sender and links tells you when something is fine.</p>`;
+  const nextUp = S.level==='rookie'?'inspector':S.level==='inspector'?'expert':null;
+  $('endCard').innerHTML=`<h1>${rank}</h1>
+    <p class="lead" style="margin-top:-6px">${LEVELS[S.level].label} level</p>
+    <div class="scoreRow"><div><span class="big">${c}/${total}</span><small>correct calls</small></div>
+      <div><span class="big">${S.flagsFound}/${S.flagsTotal}</span><small>red flags found</small></div>
+      <div><span class="big">${S.score}</span><small>points</small></div></div>${note}
+    <h2 style="font-family:var(--display);margin-top:26px">Take these with you</h2>
+    <div class="tips">
+      <div><b>Check who it’s really from</b>Read the email address, not just the name. Lookalike addresses are everywhere.</div>
+      <div><b>Hover before you click</b>Make sure a link goes where it says it goes.</div>
+      <div><b>Slow down when it’s urgent</b>Deadlines, threats, and “act now” are pressure tricks.</div>
+      <div><b>Never share passwords or codes</b>No real school, game, or company will ask for them by email.</div>
+      <div><b>Too good to be true usually is</b>Free prizes and secret answers are bait.</div>
+      <div><b>When in doubt, check another way</b>Ask a trusted adult, ask your friend in person, or open the app yourself.</div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="againBtn">Play again with new emails</button>
+      ${nextUp?`<button class="btn ghost" id="upBtn">Try ${LEVELS[nextUp].label} level</button>`:''}
+    </div>`;
+  $('app').hidden=true; $('status').hidden=true; $('end').hidden=false; $('end').scrollTop=0;
+  $('againBtn').onclick=()=>startGame(S.level);
+  if(nextUp) $('upBtn').onclick=()=>startGame(nextUp);
+}
+
+// ---------- teacher preview (open the page with #preview) ----------
+function countVariants(tpl, phish, tries){
+  const seen=new Set();
+  for(let i=0;i<tries;i++){ const lv=R.pick(Object.keys(LEVELS)); const e=build(tpl, makeCtx(lv), phish); seen.add(JSON.stringify([e.from,e.subject,e.body])); }
+  return seen.size;
+}
+function showPreview(){
+  $('intro').hidden=true; $('app').hidden=true; $('end').hidden=true; $('stats').hidden=true; $('status').hidden=false; $('preview').hidden=false;
+  let total=0;
+  const counts=new Map();
+  [...PHISH.map(t=>[t,true]),...SAFE.map(t=>[t,false])].forEach(([t,p])=>{ const n=countVariants(t,p,400); counts.set(t,n); total+=n; });
+  const section=(list,phish,label)=>`<h2 class="pv-h">${label} (${list.length} templates)</h2>`+list.map(t=>`
+    <div class="pv" data-id="${t.id}" data-phish="${phish}">
+      <div class="pv-top"><b>${esc(t.title)}</b><span class="pv-meta">Difficulty ${t.d}, ${counts.get(t)>=390?'hundreds of':counts.get(t)} versions</span>
+      <button class="btn ghost pv-btn">Show another version</button></div>
+      <div class="pv-mail"></div></div>`).join('');
+  $('pvCard').innerHTML=`<h1>Teacher preview</h1>
+    <p class="lead">Every email students can get, built from ${PHISH.length+SAFE.length} templates. A quick sample found at least <b>${total.toLocaleString()}</b> different emails. Red flags are highlighted and numbered, with the explanation students see after they answer.</p>
+    <p><a href="#" id="pvBack">Back to the game</a></p>
+    ${section(PHISH,true,'Phishing')}${section(SAFE,false,'Real emails')}`;
+  $('pvCard').querySelectorAll('.pv').forEach(box=>{
+    const draw=()=>{
+      const list=box.dataset.phish==='true'?PHISH:SAFE, t=list.find(x=>x.id===box.dataset.id);
+      const e=build(t, makeCtx(R.pick(Object.keys(LEVELS))), box.dataset.phish==='true');
+      const fl=flagList(e), marks={}; fl.forEach(f=>marks[f.key]=true);
+      const mb=box.querySelector('.pv-mail');
+      mb.innerHTML=`<div class="done">${emailHTML(e,marks)}</div>
+        <div class="pv-why"><b>${e.phish?'Phishing':'Real'}:</b> ${esc(e.why)}<br><b>Hint:</b> ${esc(e.hint)}</div>`+
+        (fl.length?'<ol class="pv-flags">'+fl.map((f,i)=>`<li><span class="num">${i+1}</span> ${esc(f.f)}</li>`).join('')+'</ol>':'');
+      numberFlags(mb, e, marks, false); wireLinks(mb);
+      mb.querySelectorAll('a').forEach(a=>a.onclick=ev=>ev.preventDefault());
+    };
+    box.querySelector('.pv-btn').onclick=draw; draw();
+  });
+  $('pvBack').onclick=ev=>{ ev.preventDefault(); location.hash=''; location.reload(); };
+}
+
+// ---------- start ----------
+showUrl(null);
+document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>startGame(b.dataset.level));
+if(location.hash==='#preview') showPreview();
+window.addEventListener('hashchange',()=>{ if(location.hash==='#preview') showPreview(); });
+
+</script>
+</body>
+</html>

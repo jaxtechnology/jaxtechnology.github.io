@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital Citizenship - Jax Technology</title>
+<style>
+  :root {
+    --paper: #f5f6fb;
+    --ink: #1b2140;
+    --ink-soft: #565d7a;
+    --indigo: #4a4ddb;
+    --sun: #ffc83d;
+    --teal: #0b7a6e;
+    --coral: #ff6b57;
+    --line: #d9dcea;
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #12152b;
+      --ink: #f1f2fb;
+      --ink-soft: #aab0cc;
+      --line: #343a5e;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  :focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
+  @media (prefers-color-scheme: dark) {
+    :focus-visible { outline-color: var(--sun); }
+  }
+
+  #app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 20px 64px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding-bottom: 32px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 8vw, 4.25rem);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  .subtitle {
+    margin: 12px 0 0;
+    color: var(--ink-soft);
+    font-size: 1.2rem;
+  }
+
+  .login-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 26px;
+    background: #2874fc;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.1rem;
+    text-decoration: none;
+    border-radius: 14px;
+    transition: transform .12s ease, background-color .12s ease;
+  }
+  .login-btn:hover { background: #1f63e0; transform: translateY(-2px); }
+  .login-btn:active { transform: translateY(1px); }
+
+  /* ---------- Sections ---------- */
+  section { margin-top: 44px; }
+
+  h2 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /*
+    ---------------------------------------------------------
+    TO ADD A NEW TOOL OR GAME: copy one <a class="card"> block
+    inside the section you want (#learnGrid, #createGrid or #gamesGrid),
+    change the href, title and description, and pick a color
+    class (c-indigo, c-sun, c-teal or c-coral). The picture in
+    the corner is the <svg class="art"> inside each card: swap
+    it for a different shape, or delete it.
+    ---------------------------------------------------------
+  */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    .card.wide { grid-column: span 2; }
+  }
+
+  .card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 230px;
+    padding: 24px;
+    border-radius: 22px;
+    text-decoration: none;
+    transition: transform .14s ease;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card:active { transform: translateY(0); }
+
+  .c-indigo { background: var(--indigo); color: #fff; }
+  .c-sun    { background: var(--sun);    color: #1b2140; }
+  .c-teal   { background: var(--teal);   color: #fff; }
+  .c-coral  { background: var(--coral);  color: #1b2140; }
+
+  /* Corner artwork */
+  .art {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 88%;
+    height: auto;
+    pointer-events: none;
+  }
+  .card.wide .art { width: 68%; }
+  .art .light { fill: #fff; fill-opacity: 0.2; }
+  .art .dark  { fill: #1b2140; fill-opacity: 0.14; }
+  .art .ring-light { fill: none; stroke: #fff; stroke-opacity: 0.35; stroke-width: 6; }
+  .art .ring-dark  { fill: none; stroke: #1b2140; stroke-opacity: 0.25; stroke-width: 6; }
+
+  .card-title {
+    position: relative;
+    margin: 0 0 2px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+  .card.wide .card-title { font-size: 1.75rem; }
+
+  .card-desc { position: relative; margin: 0; font-size: 1rem; opacity: 0.92; }
+
+  .card.soon {
+    background: transparent;
+    border: 2px dashed var(--line);
+    color: var(--ink-soft);
+    cursor: default;
+  }
+  .card.soon:hover { transform: none; }
+  .card.soon .art .ring-soft { fill: none; stroke: var(--line); stroke-width: 6; stroke-dasharray: 14 12; }
+  .card.soon .art .plus { stroke: var(--line); stroke-width: 10; stroke-linecap: round; }
+
+  .back {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px;
+    color: var(--indigo); font-weight: 800; text-decoration: none;
+  }
+  .back:hover { text-decoration: underline; }
+  @media (prefers-color-scheme: dark) { .back { color: var(--sun); } }
+  .grade-tag {
+    display: inline-block; margin-top: 14px; padding: 4px 12px; border-radius: 999px;
+    background: var(--teal); color: #fff; font-weight: 800; font-size: .95rem;
+  }
+  .section-note { margin: 6px 0 0; color: var(--ink-soft); }
+  .teacher { margin-top: 44px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 18px; }
+  .teacher h2 { font-size: 1.25rem; }
+  .teacher ul { margin: 10px 0 0; padding-left: 20px; }
+  .teacher a { color: var(--indigo); font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .teacher a { color: var(--sun); } }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 2px solid var(--line);
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .login-btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <a class="back" href="/">← All tools</a>
+  <header>
+    <div>
+      <h1>Digital Citizenship</h1>
+      <p class="subtitle">Be smart, safe, and kind online.</p>
+      <span class="grade-tag">Grades 6–8</span>
+    </div>
+  </header>
+
+  <!--
+    ---------------------------------------------------------
+    TO ADD A NEW ACTIVITY: put its folder inside /digital-citizenship/,
+    then copy one <a class="card"> block below, change the href,
+    title and description, and pick a color class
+    (c-indigo, c-sun, c-teal or c-coral).
+    To start a new topic, copy a whole <section> block.
+    ---------------------------------------------------------
+  -->
+
+  <section aria-labelledby="safety-heading">
+    <h2 id="safety-heading">Staying Safe Online</h2>
+    <p class="section-note">Scams, privacy, and what you share.</p>
+    <div class="grid" id="safetyGrid">
+
+      <a class="card c-indigo" href="/digital-citizenship/inbox-inspector/">
+        <!-- envelope with a magnifying glass -->
+        <svg class="art" viewBox="0 0 220 230" aria-hidden="true">
+          <rect class="light" x="40" y="24" width="130" height="88" rx="10"/>
+          <path class="ring-light" d="M46 32 L105 78 L164 32"/>
+          <circle class="ring-light" cx="168" cy="104" r="26"/>
+          <rect class="light" x="184" y="124" width="11" height="36" rx="5" transform="rotate(-42 189 142)"/>
+        </svg>
+        <h3 class="card-title">Inbox Inspector</h3>
+        <p class="card-desc">Catch the phishing emails hiding in your inbox.</p>
+      </a>
+
+      <a class="card c-sun" href="/digital-citizenship/lock-it-down/">
+        <!-- padlock -->
+        <svg class="art" viewBox="0 0 220 230" aria-hidden="true">
+          <path class="ring-dark" d="M100 76 L100 50 C100 14 162 14 162 50 L162 76"/>
+          <rect class="dark" x="80" y="72" width="102" height="80" rx="14"/>
+          <circle class="light" cx="131" cy="104" r="11"/>
+          <rect class="light" x="125" y="108" width="12" height="24" rx="5"/>
+        </svg>
+        <h3 class="card-title">Lock It Down</h3>
+        <p class="card-desc">Fix an overshared profile before a stranger finds it.</p>
+      </a>
+
+      <!-- Add more safety activities here -->
+
+    </div>
+  </section>
+
+  <section aria-labelledby="media-heading">
+    <h2 id="media-heading">Media and Social Life</h2>
+    <p class="section-note">What you see, what you post, and how you treat others.</p>
+    <div class="grid" id="mediaGrid">
+
+      <a class="card c-coral" href="/digital-citizenship/feed-check/">
+        <!-- phone with a heart and a post -->
+        <svg class="art" viewBox="0 0 220 230" aria-hidden="true">
+          <rect class="dark" x="96" y="12" width="80" height="140" rx="14"/>
+          <rect class="light" x="105" y="28" width="62" height="46" rx="6"/>
+          <rect class="light" x="105" y="84" width="48" height="7" rx="3"/>
+          <rect class="light" x="105" y="98" width="34" height="7" rx="3"/>
+          <path class="dark" d="M196 124 C180 110 172 104 172 94 C172 86 178 82 185 82 C190 82 194 85 196 89 C198 85 202 82 207 82 C214 82 220 86 220 94 C220 104 212 110 196 124 Z"/>
+        </svg>
+        <h3 class="card-title">Feed Check</h3>
+        <p class="card-desc">Spot ads, fake news, oversharing, and unkind posts.</p>
+      </a>
+
+      <!-- Add more media and social activities here -->
+
+      <div class="card soon">
+        <svg class="art" viewBox="0 0 220 230" aria-hidden="true">
+          <circle class="ring-soft" cx="130" cy="86" r="58"/>
+          <path class="plus" d="M130 60 V112 M104 86 H156"/>
+        </svg>
+        <h3 class="card-title">More coming soon</h3>
+        <p class="card-desc">Check back later.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <aside class="teacher" aria-labelledby="teacher-heading">
+    <h2 id="teacher-heading">For teachers</h2>
+    <p class="section-note">Every game deals out new content each time. Use the previews to see everything students might get, with the answers and explanations.</p>
+    <ul>
+      <li><a href="/digital-citizenship/inbox-inspector/#preview">Inbox Inspector: preview every email</a></li>
+      <li><a href="/digital-citizenship/feed-check/#preview">Feed Check: preview every post</a></li>
+    </ul>
+  </aside>
+
+  <footer>Mr. Sandlin's Technology Classroom</footer>
+</div>
+</body>
+</html>

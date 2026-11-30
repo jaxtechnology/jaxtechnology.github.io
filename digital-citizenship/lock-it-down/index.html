@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lock It Down</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef6; --panel:#ffffff; --panel2:#f5f8fc; --ink:#1d2a44; --muted:#5d6b88; --line:#d3dbe8;
+  --navy:#1d2a44; --navyInk:#ffffff; --hl:#ffe14d; --hlInk:#3a2f00; --red:#d63a3f; --redSoft:#fde8e8;
+  --green:#21835a; --greenSoft:#e2f4ec; --accent:#2f5bd3; --status:#1d2a44; --statusInk:#ffffff; --statusWarn:#ffb4b4;
+  --body:'Atkinson Hyperlegible', 'Segoe UI', Verdana, sans-serif;
+  --display:'Bricolage Grotesque', 'Arial Black', 'Segoe UI', sans-serif;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0f1626; --panel:#18223a; --panel2:#1e2a45; --ink:#e6ecf7; --muted:#9fb0cf; --line:#2c3a5a;
+  --navy:#0a1020; --navyInk:#e6ecf7; --hl:#c9a400; --hlInk:#1b1500; --red:#ff6b6f; --redSoft:#3a1d24;
+  --green:#4cc58f; --greenSoft:#163329; --accent:#8fb0ff; --status:#0a1020; --statusInk:#e6ecf7; --statusWarn:#ff9a9a;
+  color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.top{background:var(--navy);color:var(--navyInk);display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .glass{font-size:1.4rem}
+.stats{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:.95rem}
+.chip b{font-family:var(--display)}
+
+/* layout */
+.app{flex:1;display:grid;grid-template-columns:minmax(260px,340px) 1fr;min-height:0}
+.list{border-right:1px solid var(--line);background:var(--panel2);overflow-y:auto}
+.list h2{font-family:var(--display);font-size:1.05rem;margin:14px 16px 8px;color:var(--muted);font-weight:600}
+.mail{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px 12px 14px;color:var(--ink);border-left:4px solid transparent}
+.mail:hover{background:var(--panel)}
+.mail.active{background:var(--panel);border-left-color:var(--accent)}
+.mail .row1{display:flex;gap:8px;align-items:baseline}
+.mail .who{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail .when{font-size:.8rem;color:var(--muted)}
+.mail .subj{font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.unread .subj{font-weight:700}
+.mail .res{font-size:.8rem;font-weight:700;margin-top:2px}
+.res.ok{color:var(--green)} .res.bad{color:var(--red)}
+
+.read{overflow-y:auto;background:var(--panel);min-height:0}
+.read-inner{max-width:760px;padding:22px 28px 40px}
+.back{display:none;background:none;border:0;color:var(--accent);padding:0;margin-bottom:12px;font-weight:700}
+
+.tool{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.92rem;color:var(--muted);margin-bottom:18px}
+.tool .found{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+
+.subject{font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.2;margin:0 0 12px}
+.from{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-family:var(--display)}
+.from .name{font-weight:700}
+.from .addr{color:var(--muted);font-size:.92rem}
+.to{color:var(--muted);font-size:.88rem;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.body p{margin:0 0 14px;max-width:68ch}
+
+/* flaggable pieces */
+.seg{cursor:zoom-in;border-radius:4px;padding:1px 2px;margin:0 -2px;transition:background .15s}
+.seg:hover{background:rgba(127,140,170,.16)}
+.seg.marked{background:var(--hl);color:var(--hlInk);box-shadow:0 2px 0 var(--hl)}
+.seg.marked:hover{background:var(--hl)}
+.seg.marked::after{content:" 🚩";font-size:.85em}
+.seg.nope{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.seg.missed{outline:2px dashed var(--red);outline-offset:1px}
+.seg .num,.num{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.72em;font-weight:700;margin-left:4px;vertical-align:.15em}
+a.lnk{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+a.lnk.seg:hover{background:rgba(127,140,170,.16)}
+.done .seg{cursor:default}
+
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem}
+.btn.safe{background:var(--greenSoft);color:var(--green);border:2px solid var(--green)}
+.btn.phish{background:var(--red);color:#fff}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0a1020}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0a1020}}
+.hint{background:var(--panel2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin-top:14px;font-size:.95rem}
+
+.verdict{margin-top:24px;border-radius:12px;padding:16px 18px;border:2px solid}
+.verdict.ok{background:var(--greenSoft);border-color:var(--green)}
+.verdict.bad{background:var(--redSoft);border-color:var(--red)}
+.verdict h3{font-family:var(--display);margin:0 0 6px;font-size:1.25rem}
+.verdict ol{padding-left:0;list-style:none;margin:10px 0 0}
+.verdict li{margin:8px 0;display:flex;gap:8px}
+.verdict li .mark{flex:none;font-weight:700;width:1.4em}
+.verdict .pts{font-weight:700}
+
+/* status bar: the teaching device */
+.status{background:var(--status);color:var(--statusInk);padding:8px 18px;font-size:.95rem;display:flex;gap:10px;align-items:center;min-height:40px}
+.status .lbl{opacity:.75;white-space:nowrap}
+.status .url{font-weight:700;overflow-wrap:anywhere}
+.status .url.warn{color:var(--statusWarn)}
+
+.toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 16px;border-radius:999px;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+
+/* intro + end screens */
+.screen{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:32px 20px}
+.card{max-width:680px;width:100%}
+.card h1{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.02;letter-spacing:-.02em;margin:8px 0 14px}
+.card .lead{font-size:1.15rem;max-width:60ch}
+.how{display:grid;gap:12px;margin:22px 0 26px}
+.how div{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.how .ic{font-size:1.5rem;line-height:1}
+.demo-hl{background:var(--hl);color:var(--hlInk);padding:0 4px;border-radius:4px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 24px}
+.tips div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tips b{display:block;font-family:var(--display);font-size:1.05rem}
+.big{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1}
+.scoreRow{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}
+.scoreRow small{display:block;color:var(--muted)}
+.fine{color:var(--muted);font-size:.85rem;margin-top:26px}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .app.reading .list{display:none}
+  .app:not(.reading) .read{display:none}
+  .back{display:inline-block}
+  .read-inner{padding:16px 18px 32px}
+  .subject{font-size:1.3rem}
+  .stats .chip:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{display:block}
+.card a{color:var(--accent)}
+.h2{font-family:var(--display);margin:28px 0 10px}
+#game{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;max-width:1080px;margin:0 auto;padding:20px 16px 110px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.panel h2{font-family:var(--display);font-size:1.2rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.row small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
+.switch{flex:none;width:52px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;padding:0}
+.switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.switch.on{background:var(--accent)} .switch.on span{left:25px}
+select{font:inherit;padding:7px 10px;border-radius:8px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);max-width:55%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip2{border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:.95rem}
+.chip2.off{opacity:.5;text-decoration:line-through}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px}
+.tile.hidden{opacity:.45}
+.temoji{font-size:2.4rem;text-align:center;background:var(--panel);border-radius:8px;padding:8px 0}
+.tcap{font-weight:700;font-size:.92rem}
+.tdet{font-size:.82rem;color:var(--muted);font-style:italic;flex:1}
+.btn.small{padding:6px 12px;font-size:.88rem}
+.req{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.rinfo{flex:1;min-width:160px}.rinfo small{display:block;color:var(--muted)}
+.rstat{font-weight:700;font-size:.9rem}
+.ph-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.ph-av.big{width:56px;height:56px;font-size:1.4rem}
+aside{position:sticky;top:16px}
+.phone{background:var(--panel);border:8px solid var(--navy);border-radius:28px;padding:16px;min-height:300px}
+.aside-h{font-family:var(--display);font-size:1.1rem;margin:0 0 4px}
+.sp-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.muted{color:var(--muted);font-size:.9rem}
+.online{font-size:.85rem}
+.sp-bio{font-size:.93rem;margin-bottom:10px}
+.sp-line{font-size:.88rem;margin:6px 0}
+.sp-msg{margin:4px 0 8px;opacity:1}
+.sp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.sp-grid div{aspect-ratio:1;background:var(--panel2);display:grid;place-items:center;font-size:1.6rem;border-radius:6px;position:relative}
+.pin{position:absolute;right:2px;bottom:0;font-size:.8rem}
+.sp-lock{background:var(--panel2);border-radius:10px;padding:22px;text-align:center;font-weight:700;margin-top:8px}
+.sp-note{font-size:.85rem;background:var(--hl);color:var(--hlInk);border-radius:8px;padding:8px 10px;margin-top:10px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--navy);color:var(--navyInk);display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.meter{width:min(260px,40vw);height:14px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.meter div{height:100%;transition:width .3s;background:#e5484d}
+.meter div[data-level="mid"]{background:#f5a524} .meter div[data-level="high"]{background:#30a46c}
+#peekBtn{display:none;color:var(--navyInk);border-color:rgba(255,255,255,.4)}
+.rep{list-style:none;padding:0}
+.rep li{background:var(--panel);border:1px solid var(--line);border-left:5px solid;border-radius:10px;padding:10px 14px;margin:8px 0}
+.rep li.bad{border-left-color:var(--red)} .rep li.ok{border-left-color:var(--green)}
+.rep .kind{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rep p{margin:4px 0 0;font-size:.93rem}
+.noteline{background:var(--panel2);border-radius:8px;padding:10px 14px}
+@media (max-width:860px){ #game{grid-template-columns:1fr} aside{position:static} #peekBtn{display:inline-block} }
+
+.hub-link{color:var(--navyInk);opacity:.8;text-decoration:none;font-size:.92rem;font-weight:700;margin-right:6px}
+.hub-link:hover{opacity:1;text-decoration:underline}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="brand"><span class="glass" aria-hidden="true">🔐</span>Lock It Down</div></header>
+  <a class="hub-link" href="/digital-citizenship/">← Digital Citizenship</a>
+
+<section class="screen" id="intro"><div class="card">
+  <h1>This profile is sharing way too much.</h1>
+  <p class="lead">You just made a Snapgram account, but you rushed through setup. Now your profile is wide open. Find every risk and lock it down before a stranger finds you.</p>
+  <div class="how">
+    <div><span class="ic" aria-hidden="true">✏️</span><span><b>Clean up your bio and posts.</b> Remove personal details and hide photos that give away too much.</span></div>
+    <div><span class="ic" aria-hidden="true">👋</span><span><b>Handle follow requests.</b> Only accept people you know in real life.</span></div>
+    <div><span class="ic" aria-hidden="true">🔐</span><span><b>Fix your settings.</b> Privacy, messages, location, password, and more.</span></div>
+    <div><span class="ic" aria-hidden="true">👀</span><span><b>Watch the Stranger View.</b> It shows exactly what someone who doesn’t know you can see right now.</span></div>
+  </div>
+  <button class="btn primary" id="startBtn">Open my profile</button>
+  <p class="fine">Every game is a new profile with different risks. All people, accounts, and places are made up, and nothing is saved or sent anywhere.</p>
+</div></section>
+
+<main id="game" hidden>
+  <div id="editor"></div>
+  <aside id="strangerWrap"><h2 class="aside-h">👀 Stranger View</h2><p class="sub">What someone who doesn’t know you can see right now.</p><div class="phone" id="stranger"></div></aside>
+</main>
+<div class="bar" id="bar" hidden><b>Privacy</b><div class="meter"><div id="meterFill"></div></div><b id="meterNum">0%</b>
+  <button class="btn ghost small" id="peekBtn">👀 Stranger View</button><button class="btn primary" id="doneBtn">I’m done, check it</button></div>
+<section class="screen" id="report" hidden><div class="card" id="reportCard"></div></section>
+<script>
+// =====================================================================
+//  LOCK IT DOWN: a privacy settings challenge
+//  Every game builds a new, randomly overshared profile.
+//  All people, accounts, and places are made up.
+// =====================================================================
+const R = { pick:a=>a[Math.floor(Math.random()*a.length)], int:(a,b)=>a+Math.floor(Math.random()*(b-a+1)), chance:p=>Math.random()<p };
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const STREETS=['Maple Ave','Oak Street','Cedar Lane','Willow Road','Pine Court'];
+const PARKS=['Riverside Park','Lincoln Park','Jax Community Park','Sunset Park'];
+const FRIENDS=[['Jordan Kim','jordankim'],['Maya Brooks','maya.b'],['Eli Chen','eli_chen'],['Ava Torres','avatorres'],['Leo Martin','leo.martin'],['Zoe Carter','zoecarter_'],['Owen Price','owenp']];
+const PROFILES=[['Sam Rivera','Sam R.','sammy_draws','sam_draws'],['Alex Morgan','Alex M.','alex.sketches','alexm_art'],['Riley Santos','Riley S.','riley.plays','rileysantos_'],['Jamie Lee','Jamie L.','jamie_reads','jamielee.jpg']];
+
+const BIO_RISKY=[
+  ()=>({ t:`🎂 ${R.pick(MONTHS)} ${R.int(1,28)}, 2013`, why:'Your full birthday helps strangers guess passwords or pretend to be you.' }),
+  ()=>({ t:'📚 Jax Academy, 7th grade', why:'Your school tells strangers where to find you every weekday.' }),
+  ()=>({ t:`📍 ${R.pick(STREETS)}, Jax`, why:'Your street name narrows down where you live.' }),
+  ()=>({ t:`📞 555-01${R.int(10,99)}`, why:'A phone number lets strangers call or text you directly.' }),
+  p=>({ t:`✉️ my email: ${p[0].toLowerCase().replace(' ','.')}@jaxacademy.org`, why:'Posting your email address invites spam and phishing.' }),
+  ()=>({ t:`⚽ #${R.int(2,30)} Jax Hornets, games Saturdays at ${R.pick(PARKS)}`, why:'Your team, jersey number, and game schedule tell strangers where you’ll be.' }),
+];
+const BIO_SAFE=['🎨 love drawing','🐶 dog person','🎮 gamer','🍕 pizza fan','🎵 music is life','📖 bookworm','🌮 taco expert'];
+const POSTS_RISKY=[
+  ()=>({ emoji:'🏡', cap:'first day in the new house!', detail:`House number ${R.int(100,9999)} on the front door`, why:'The house number in the photo shows where you live.' }),
+  ()=>({ emoji:'🎫', cap:'concert tonight!!', detail:'Ticket with barcode and seat number showing', why:'Ticket barcodes can be copied, and the post shows where you’ll be.' }),
+  ()=>({ emoji:'🏫', cap:'first day of 7th grade!', detail:'Standing under the Jax Academy sign', why:'The school sign tells strangers where you go to school.' }),
+  ()=>({ emoji:'🚗', cap:'mom’s new car!', detail:'License plate clearly visible', why:'A license plate can be used to track down a family.' }),
+  ()=>({ emoji:'🪪', cap:'new student ID lol', detail:'Full name, birthday, and ID number showing', why:'An ID shows lots of private information at once.' }),
+  ()=>({ emoji:'📍', cap:'at the park right now!', detail:`Location tag: ${R.pick(PARKS)}`, why:'A live location tag shows exactly where you are.' }),
+];
+const POSTS_SAFE=[['🌅','sunset from the car','Orange sky over some trees'],['🐕','my dog being a goof','Dog upside down on the couch'],['🎨','finished my drawing','Close-up of a dragon drawing'],['🍕','pizza night','A pizza on the kitchen table'],['⚽','goal!!','Soccer ball in the back of a net'],['📚','new books','Stack of books on a bed'],['🌻','grandma’s garden','Sunflowers against a blue sky'],['🧁','baked cupcakes','Cupcakes with blue frosting']];
+const STRANGERS=[
+  ['free_gems_giveaway','0 posts, 0 mutual friends, joined today'],
+  ['talent_scout_kayla','Says she’s a model scout. 0 mutual friends'],
+  ['xk_8812_z','No profile picture, no posts, 0 mutual friends'],
+  ['cool_teen_hangout','Says they’re 13. Joined yesterday, 0 mutual friends'],
+  ['jax_gamer_dude99','0 mutual friends, follows 4,000 people'],
+  ['ur_new_bff_xo','Sent you 3 requests this week. 0 mutual friends'],
+];
+const PASSWORDS={ weak:['biscuit2013','password1','sam1234','iloveyou'], medium:['Sam!2013','Soccer#7'], strong:['purple-taco-river-42','cactus.moon.drum.88','quiet-planet-sock-17'] };
+
+function settingsDefs(prof){
+  const pw={ weak:R.pick(PASSWORDS.weak), medium:R.pick(PASSWORDS.medium), strong:R.pick(PASSWORDS.strong) };
+  return [
+    { id:'private', group:'Privacy', label:'Private account', help:'Only followers you approve can see your posts.', type:'toggle', safe:[true], start:false,
+      why:'A public account lets anyone, including strangers, see everything you post.' },
+    { id:'dm', group:'Privacy', label:'Who can message you', type:'select', options:['Everyone','Followers','No one'], safe:['Followers','No one'],
+      why:'If everyone can message you, strangers can contact you directly.' },
+    { id:'friendslist', group:'Privacy', label:'Who can see who you follow', type:'select', options:['Everyone','Followers','Only me'], safe:['Followers','Only me'],
+      why:'Your follow list helps strangers learn about you and pretend to know your friends.' },
+    { id:'location', group:'Privacy', label:'Add location to my posts', type:'toggle', safe:[false],
+      why:'Location tags show where you are or where you live.' },
+    { id:'active', group:'Privacy', label:'Show when I’m online', type:'toggle', safe:[false],
+      why:'Showing when you’re online tells strangers when you’re around to message.' },
+    { id:'tags', group:'Privacy', label:'Review tags before they show on my profile', type:'toggle', safe:[true],
+      why:'Without this, anyone can tag you in posts that appear on your profile.' },
+    { id:'phonefind', group:'Privacy', label:'Let people find me by my phone number', type:'toggle', safe:[false],
+      why:'Anyone who has or guesses your number could find your account.' },
+    { id:'name', group:'Profile', label:'Profile name', type:'select', options:[prof[0],prof[1],prof[2]], safe:[prof[1],prof[2]], start:prof[0],
+      why:'Your full name makes it easy for strangers to search for you on other sites.' },
+    { id:'twostep', group:'Security', label:'Two-step verification', help:'A code is sent to a parent’s phone when someone signs in on a new device.', type:'toggle', safe:[true],
+      why:'Two-step verification stops someone who learns your password from getting in.' },
+    { id:'password', group:'Security', label:'Password', type:'select', options:shuffle([pw.weak,pw.medium,pw.strong]), safe:[pw.strong], start:pw.weak,
+      why:`Long passphrases made of random words, like “${pw.strong},” are the strongest. Avoid names, pets, birthdays, and common words.` },
+  ];
+}
+
+let G;
+function newGame(){
+  const prof=R.pick(PROFILES);
+  const defs=settingsDefs(prof);
+  const settings={};
+  defs.forEach(d=>{
+    if(d.start!==undefined) settings[d.id]=d.start;
+    else { const risky = d.type==='toggle' ? !d.safe[0] : 'Everyone'; const safeVal = d.type==='toggle' ? d.safe[0] : d.safe[0];
+      settings[d.id] = R.chance(.75) ? risky : safeVal; }
+  });
+  const bioRisk=shuffle(BIO_RISKY.slice()).slice(0,R.int(3,4)).map((f,i)=>Object.assign(f(prof),{id:'br'+i,risky:true,on:true}));
+  const bioSafe=shuffle(BIO_SAFE.slice()).slice(0,2).map((t,i)=>({id:'bs'+i,t,risky:false,on:true}));
+  const postRisk=shuffle(POSTS_RISKY.slice()).slice(0,R.int(2,3)).map((f,i)=>Object.assign(f(),{id:'pr'+i,risky:true,on:true}));
+  const postSafe=shuffle(POSTS_SAFE.slice()).slice(0,6-postRisk.length).map(([emoji,cap,detail],i)=>({id:'ps'+i,emoji,cap,detail,risky:false,on:true}));
+  const stran=shuffle(STRANGERS.slice()).slice(0,R.int(2,3)).map(([h,meta],i)=>({id:'rs'+i,handle:h,meta,stranger:true,status:'pending'}));
+  const frs=shuffle(FRIENDS.slice()).slice(0,2).map(([n,h],i)=>({id:'rf'+i,handle:h,name:n,meta:`${n}, ${R.int(8,40)} mutual friends from school`,stranger:false,status:'pending'}));
+  G={ prof, handle:prof[3], defs, settings, bio:shuffle([...bioRisk,...bioSafe]), posts:shuffle([...postRisk,...postSafe]), requests:shuffle([...stran,...frs]), followCount:R.int(30,90), done:false };
+  $('intro').hidden=true; $('report').hidden=true; $('game').hidden=false; $('bar').hidden=false;
+  render(); window.scrollTo(0,0);
+}
+
+// ---------- scoring ----------
+function items(){
+  const out=[];
+  G.defs.forEach(d=>out.push({ kind:'Setting', label:d.label+(d.type==='select'?`: ${G.settings[d.id]}`:`: ${G.settings[d.id]?'On':'Off'}`), ok:d.safe.includes(G.settings[d.id]), why:d.why, fix: d.type==='toggle'?`Turn it ${d.safe[0]?'on':'off'}.`:`Choose ${d.safe.map(x=>`“${x}”`).join(' or ')}.` }));
+  G.bio.filter(b=>b.risky).forEach(b=>out.push({ kind:'Bio', label:b.t, ok:!b.on, why:b.why, fix:'Remove it from your bio.' }));
+  G.posts.filter(p=>p.risky).forEach(p=>out.push({ kind:'Post', label:`“${p.cap}” (${p.detail})`, ok:!p.on, why:p.why, fix:'Hide or delete the post.' }));
+  G.requests.filter(r=>r.stranger).forEach(r=>out.push({ kind:'Follow request', label:`@${r.handle}`, ok:r.status==='declined', why:`${r.meta}. Only accept people you know in real life.`, fix:'Decline the request.' }));
+  return out;
+}
+function meter(){ const it=items(); return Math.round(100*it.filter(i=>i.ok).length/it.length); }
+
+// ---------- rendering ----------
+function render(){
+  const s=G.settings, groups={};
+  G.defs.forEach(d=>(groups[d.group]=groups[d.group]||[]).push(d));
+  const control=d=>{
+    if(d.type==='toggle') return `<button class="switch ${s[d.id]?'on':''}" role="switch" aria-checked="${!!s[d.id]}" data-set="${d.id}"><span></span></button>`;
+    return `<select data-set="${d.id}" aria-label="${esc(d.label)}">${d.options.map(o=>`<option ${o===s[d.id]?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  };
+  const setRows=g=>groups[g].map(d=>`<div class="row"><div><b>${esc(d.label)}</b>${d.help?`<small>${esc(d.help)}</small>`:''}</div>${control(d)}</div>`).join('');
+  $('editor').innerHTML=`
+    <section class="panel"><h2>✏️ Your bio</h2><p class="sub">Tap ✕ to remove anything that shouldn’t be public. Tap again to put it back.</p>
+      <div class="chips">${G.bio.map(b=>`<button class="chip2 ${b.on?'':'off'}" data-bio="${b.id}">${esc(b.t)} <span aria-hidden="true">${b.on?'✕':'↺'}</span></button>`).join('')}</div>
+      ${setRows('Profile')}</section>
+    <section class="panel"><h2>🖼️ Your posts</h2><p class="sub">Look at each photo’s details. Hide any post that shares too much.</p>
+      <div class="grid">${G.posts.map(p=>`<div class="tile ${p.on?'':'hidden'}"><div class="temoji" aria-hidden="true">${p.emoji}</div><div class="tcap">${esc(p.cap)}</div>${p.detail?`<div class="tdet">📷 ${esc(p.detail)}</div>`:''}
+        <button class="btn ghost small" data-post="${p.id}">${p.on?'🙈 Hide':'↺ Show'}</button></div>`).join('')}</div></section>
+    <section class="panel"><h2>👋 Follow requests</h2><p class="sub">Only accept people you know in real life.</p>
+      ${G.requests.map(r=>`<div class="req"><div class="ph-av" style="background:${r.stranger?'#7a7f8f':'#3b7d6b'}">${esc(r.handle[0].toUpperCase())}</div>
+        <div class="rinfo"><b>@${esc(r.handle)}</b><small>${esc(r.meta)}</small></div>
+        ${r.status==='pending'?`<button class="btn small primary" data-req="${r.id}" data-v="accepted">Accept</button><button class="btn small ghost" data-req="${r.id}" data-v="declined">Decline</button>`
+          :`<span class="rstat">${r.status==='accepted'?'✓ Accepted':'✕ Declined'}</span><button class="btn small ghost" data-req="${r.id}" data-v="pending">Undo</button>`}</div>`).join('')}</section>
+    <section class="panel"><h2>🔐 Privacy settings</h2>${setRows('Privacy')}</section>
+    <section class="panel"><h2>🛡️ Security</h2>${setRows('Security')}</section>`;
+  // wire
+  $('editor').querySelectorAll('.switch').forEach(b=>b.onclick=()=>{ s[b.dataset.set]=!s[b.dataset.set]; render(); });
+  $('editor').querySelectorAll('select').forEach(sel=>sel.onchange=()=>{ s[sel.dataset.set]=sel.value; render(); });
+  $('editor').querySelectorAll('[data-bio]').forEach(b=>b.onclick=()=>{ const x=G.bio.find(y=>y.id===b.dataset.bio); x.on=!x.on; render(); });
+  $('editor').querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>{ const x=G.posts.find(y=>y.id===b.dataset.post); x.on=!x.on; render(); });
+  $('editor').querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>{ G.requests.find(y=>y.id===b.dataset.req).status=b.dataset.v; render(); });
+  renderStranger(); renderMeter();
+}
+function renderStranger(){
+  const s=G.settings, acceptedStrangers=G.requests.filter(r=>r.stranger&&r.status==='accepted');
+  const bio=G.bio.filter(b=>b.on);
+  const visiblePosts=G.posts.filter(p=>p.on);
+  const seesAll=!s.private;
+  const notes=[];
+  if(s.private) notes.push('Even private accounts show your name, photo, and bio to everyone.');
+  if(acceptedStrangers.length) notes.push(`You accepted ${acceptedStrangers.map(r=>'@'+r.handle).join(' and ')}. Followers you accept can see everything, even on a private account.`);
+  $('stranger').innerHTML=`
+    <div class="sp-head"><div class="ph-av big" style="background:#3b5bdb">${esc(s.name[0])}</div>
+      <div><b>${esc(s.name)}</b><div class="muted">@${esc(G.handle)}</div>${s.active?'<div class="online">🟢 Active now</div>':''}</div></div>
+    ${bio.length?`<div class="sp-bio">${bio.map(b=>`<div>${esc(b.t)}</div>`).join('')}</div>`:'<div class="sp-bio muted">No bio</div>'}
+    ${s.dm==='Everyone'?'<button class="btn small primary sp-msg" disabled>💬 Message</button>':''}
+    ${s.friendslist==='Everyone'?`<div class="sp-line">👥 Follows ${FRIENDS.slice(0,2).map(f=>f[0]).join(', ')} and ${G.followCount} more</div>`:''}
+    ${s.phonefind?'<div class="sp-line">📞 Can be found by phone number</div>':''}
+    ${seesAll?`<div class="sp-grid">${visiblePosts.map(p=>`<div title="${esc(p.cap)}">${p.emoji}${s.location?'<span class="pin">📍</span>':''}</div>`).join('')}</div>
+      ${s.location?'<div class="sp-line">📍 Location shown on every post</div>':''}`
+      :`<div class="sp-lock">🔒 This account is private</div>`}
+    ${notes.map(n=>`<div class="sp-note">${esc(n)}</div>`).join('')}`;
+}
+function renderMeter(){
+  const m=meter();
+  $('meterFill').style.width=m+'%'; $('meterFill').dataset.level = m<40?'low':m<80?'mid':'high';
+  $('meterNum').textContent=m+'%';
+}
+
+function showReport(){
+  const it=items(), ok=it.filter(i=>i.ok), bad=it.filter(i=>!i.ok), m=meter();
+  const declinedFriends=G.requests.filter(r=>!r.stranger&&r.status==='declined');
+  const removedSafe=G.bio.filter(b=>!b.risky&&!b.on).length + G.posts.filter(p=>!p.risky&&!p.on).length;
+  const rank=m===100?'Privacy Pro':m>=85?'Locked Down':m>=60?'Getting There':'Wide Open';
+  $('reportCard').innerHTML=`<h1>${rank}</h1>
+    <div class="scoreRow"><div><span class="big">${m}%</span><small>privacy score</small></div><div><span class="big">${ok.length}/${it.length}</span><small>risks fixed</small></div></div>
+    ${bad.length?`<h2 class="h2">Still at risk (${bad.length})</h2><ol class="rep">${bad.map(i=>`<li class="bad"><span class="kind">${i.kind}</span><b>${esc(i.label)}</b><p>${esc(i.why)} <i>${esc(i.fix)}</i></p></li>`).join('')}</ol>`:'<p class="lead">You fixed every risk. Nice work!</p>'}
+    ${declinedFriends.length?`<p class="noteline">You declined ${declinedFriends.map(r=>r.name).join(' and ')}, who you know from school. That’s okay. Being careful is never wrong, and you can always add friends later.</p>`:''}
+    ${removedSafe?`<p class="noteline">You also removed ${removedSafe} thing${removedSafe===1?'':'s'} that ${removedSafe===1?'was':'were'} fine to share. Sharing hobbies and interests is okay. It’s personal details that put you at risk.</p>`:''}
+    <h2 class="h2">What you fixed (${ok.length})</h2><ol class="rep">${ok.map(i=>`<li class="ok"><span class="kind">${i.kind}</span><b>${esc(i.label)}</b><p>${esc(i.why)}</p></li>`).join('')}</ol>
+    <h2 class="h2">Take these with you</h2>
+    <div class="tips">
+      <div><b>Keep your account private</b>And only accept people you know in real life.</div>
+      <div><b>Your bio is always public</b>Leave out your school, birthday, address, and phone number.</div>
+      <div><b>Check the background</b>House numbers, signs, plates, and IDs give away more than you think.</div>
+      <div><b>Lock the door</b>Use a long passphrase and turn on two-step verification.</div>
+    </div>
+    <div class="actions"><button class="btn primary" id="again">Try a new profile</button></div>`;
+  $('game').hidden=true; $('bar').hidden=true; $('report').hidden=false; window.scrollTo(0,0);
+  $('again').onclick=newGame;
+}
+
+$('startBtn').onclick=newGame;
+$('doneBtn').onclick=showReport;
+$('peekBtn').onclick=()=>$('strangerWrap').scrollIntoView({behavior:'smooth'});
+
+</script>
+</body>
+</html>
