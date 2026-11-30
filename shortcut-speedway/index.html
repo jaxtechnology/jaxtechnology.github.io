@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shortcut Speedway</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏎️</text></svg>">
+<style>
+:root{
+  --paper:#f5f6fb; --panel:#ffffff; --panel2:#eef0f8; --ink:#1b2140; --soft:#565d7a; --line:#d9dcea;
+  --indigo:#4a4ddb; --sun:#ffc83d; --teal:#0b7a6e; --coral:#ff6b57; --good:#1f8a5b; --bad:#d63a3f; --accent:#4a4ddb;
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; } }
+:root[data-theme="dark"]{ --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:1.0625rem;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 64px}
+.back{display:inline-flex;gap:6px;color:var(--accent);font-weight:800;text-decoration:none;margin-bottom:14px}
+.back:hover{text-decoration:underline}
+h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.035em}
+h2{margin:0 0 8px;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+.sub{margin:10px 0 0;color:var(--soft);font-size:1.15rem;max-width:62ch}
+.hdr{padding-bottom:22px;border-bottom:2px solid var(--line);margin-bottom:26px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:20px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:var(--indigo);color:#fff;transition:transform .1s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#1b2140} .btn.teal{background:var(--teal)} .btn.coral{background:var(--coral);color:#1b2140}
+.btn.small{padding:7px 12px;font-size:.92rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-weight:800}
+.tab[aria-selected="true"]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.muted{color:var(--soft)}
+.ok{color:var(--good);font-weight:800} .no{color:var(--bad);font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.9rem;background:var(--panel2)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:44px;padding-top:18px;border-top:2px solid var(--line);color:var(--soft);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Pixel the guide ---------- */
+.startbox{display:flex;gap:18px;align-items:center;background:var(--panel);border:3px solid var(--indigo);border-radius:24px;padding:22px;margin-bottom:22px}
+.sb-av,.gb-av{flex:none;width:72px;height:72px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:2.6rem}
+.startbox p{margin:4px 0 14px;font-size:1.2rem}
+.startbox .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.big{font-size:1.25rem;padding:14px 26px}
+body.guiding{padding-bottom:210px}
+.guidebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.gb-card{max-width:820px;margin:0 auto;background:var(--panel);border:3px solid var(--indigo);border-radius:22px;box-shadow:0 10px 30px rgba(20,24,60,.25);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.gb-av{width:60px;height:60px;font-size:2.1rem}
+.gb-main{flex:1;min-width:0}
+.gb-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gb-dots{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
+.gb-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.gb-dots i.on{background:var(--indigo)} .gb-dots i.now{background:var(--sun);outline:2px solid var(--indigo)}
+.gb-skip{background:none;border:0;color:var(--soft);font-weight:700;font-size:.9rem;text-decoration:underline}
+.gb-text{font-size:clamp(1.1rem,3.4vw,1.3rem);font-weight:700;line-height:1.35}
+.gb-text.win{color:var(--good)}
+.gb-hint{margin-top:6px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:1rem}
+.gb-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gb-btns .btn{padding:9px 16px}
+.gb-next{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.guide-target{position:relative;z-index:5;outline:4px solid var(--sun)!important;outline-offset:4px;border-radius:12px;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{outline-color:#ffc83d}50%{outline-color:#ff6b57}}
+.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.8rem;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.learnmore{margin-top:10px}
+.learnmore summary{cursor:pointer;font-weight:800;color:var(--accent)}
+@media (max-width:560px){ .gb-av{width:44px;height:44px;font-size:1.5rem} .startbox{flex-direction:column;text-align:center} .startbox .row{justify-content:center} body.guiding{padding-bottom:240px} }
+@media (prefers-reduced-motion:reduce){ .guide-target{animation:none} .burst{display:none} }
+
+.guidebar.mini .gb-text,.guidebar.mini #gbHint,.guidebar.mini .gb-btns{display:none}
+.guidebar.mini .gb-av{width:36px;height:36px;font-size:1.3rem}
+.guidebar.mini .gb-card{max-width:420px;padding:8px 12px;align-items:center}
+body.guiding.guidemini{padding-bottom:80px}
+@media (max-width:560px){
+  .gb-card{padding:10px 12px;gap:10px}
+  .gb-text{font-size:1.02rem}
+  .gb-btns{margin-top:6px;gap:6px}
+  .gb-btns .btn{padding:6px 10px;font-size:.85rem}
+  body.guiding{padding-bottom:200px}
+}
+
+.seg2{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.seg2 button{border:0;background:transparent;padding:8px 16px;font-weight:800}
+.seg2 button[aria-pressed="true"]{background:var(--teal);color:#fff}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+.tracks button{text-align:left;border:0;border-radius:18px;padding:18px;min-height:120px;display:flex;flex-direction:column;justify-content:flex-end}
+.tracks b{font-size:1.25rem} .tracks span{opacity:.9;font-size:.95rem}
+.c-indigo{background:var(--indigo);color:#fff} .c-sun{background:var(--sun);color:#1b2140} .c-teal{background:var(--teal);color:#fff} .c-coral{background:var(--coral);color:#1b2140}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.track{position:relative;overflow:hidden;text-align:center;min-height:360px;padding-bottom:70px}
+.timer{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-bottom:22px}
+.timer div{height:100%;background:var(--teal);width:100%}
+.task{font-size:clamp(1.5rem,5vw,2.3rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.does{color:var(--soft);margin-top:8px;min-height:1.5em}
+.pressed{display:flex;gap:8px;justify-content:center;margin:22px 0 10px;min-height:56px;flex-wrap:wrap}
+kbd,.kc{display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);border-bottom-width:5px;background:var(--panel);font-family:var(--font);font-weight:800;font-size:1.05rem;color:var(--ink)}
+.kc.hot{background:var(--sun);border-color:#c99a10;color:#1b2140}
+.plus{align-self:center;font-weight:800;color:var(--soft)}
+.choices{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:8px}
+.choices button{display:flex;gap:6px;align-items:center;border:3px solid var(--line);background:var(--panel2);border-radius:16px;padding:8px 14px}
+.choices button:hover{border-color:var(--accent)}
+.choices button.right{border-color:var(--good)} .choices button.wrong{border-color:var(--bad)}
+.choices kbd{height:40px;min-width:40px;font-size:.95rem}
+.fb{min-height:1.6em;font-size:1.1rem;margin-top:8px}
+.car{position:absolute;bottom:12px;left:12px;font-size:2.4rem;transition:left .5s ease;transform:scaleX(-1)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.center{text-align:center}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle}
+.sheet td:first-child{white-space:nowrap}
+.sheet kbd{height:34px;min-width:34px;font-size:.85rem;border-bottom-width:3px;padding:0 8px}
+.sheet h3{margin:18px 0 6px}
+.big{font-size:3rem;font-weight:800;line-height:1}
+.scoreRow{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0}
+.scoreRow small{display:block;color:var(--soft)}
+.practice li{margin:6px 0}
+@media print{ body{background:#fff;color:#000} .wrap>*:not(#menu),#menu>.panel:not(#sheet),.back,footer{display:none!important} #sheet{display:block!important;border:0} }
+
+.timerset{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.lbl{font-weight:800;display:block;margin:10px 0 6px}
+.ptxt{width:100%;font-size:1.25rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);resize:none}
+.howto{color:var(--soft);font-weight:700;margin-top:6px;min-height:1.4em}
+.kb{display:flex;flex-direction:column;gap:5px;overflow-x:auto;padding-bottom:4px}
+.kb .r{display:flex;gap:5px}
+.kb .k{flex:1 0 34px;min-width:34px;height:40px;border-radius:7px;border:2px solid var(--line);border-bottom-width:4px;background:var(--panel);display:grid;place-items:center;font-weight:800;font-size:.8rem;color:var(--ink);white-space:nowrap;padding:0 4px}
+.kb .k.w15{flex-grow:1.5} .kb .k.w2{flex-grow:2} .kb .k.w6{flex-grow:6}
+.kb .k.need{background:var(--sun);border-color:#c99a10;color:#1b2140;animation:glow 1.2s ease-in-out infinite}
+.kb .k.down{background:var(--indigo);border-color:var(--indigo);color:#fff}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/">← All tools</a>
+<div class="hdr">
+  <h1>Shortcut Speedway</h1>
+  <p class="sub">Learn the key combos that make you super fast on a computer!</p>
+</div>
+<div class="startbox" id="startBox"><div class="sb-av" aria-hidden="true">🤖</div><div>
+  <b style="font-size:1.4rem">Hi! I’m Pixel.</b>
+  <p>New to shortcuts? Start with <b>Driving School</b>. I’ll show you how they work!</p>
+  <div class="row"><button class="btn big" id="lessonBtn">🚦 Driving School</button><button class="btn ghost big" id="freeBtn">Go to the races</button></div></div></div>
+<div id="main" hidden>
+<section id="school" hidden>
+  <div class="panel">
+    <h2>Practice area</h2>
+    <label class="lbl" for="practice">Words to copy</label>
+    <textarea id="practice" class="ptxt" rows="2" spellcheck="false">I love pizza and tacos!</textarea>
+    <label class="lbl" for="pasteBox">Paste box</label>
+    <textarea id="pasteBox" class="ptxt" rows="2" spellcheck="false" placeholder="(empty)"></textarea>
+  </div>
+  <div class="panel"><h2>Your keyboard</h2><div class="kb" id="schoolKb"></div></div>
+</section>
+
+<section id="menu">
+  <div class="panel">
+    <h2>1. Which computer are you using?</h2>
+    <div class="seg2" role="group" aria-label="Computer type"><button data-p="win" aria-pressed="true">🪟 Windows</button><button data-p="cb" aria-pressed="false">💻 Chromebook</button></div>
+    <div class="timerset"><b>Timer:</b> <div class="seg2" role="group" aria-label="Timer"><button data-tm="0" aria-pressed="true">🐢 Off (take your time)</button><button data-tm="1" aria-pressed="false">⏱ On (speed bonus)</button></div></div>
+    <h2 style="margin-top:20px">2. Pick a track</h2>
+    <div class="tracks" id="tracks"></div>
+  </div>
+  <div class="panel"><h2>How to play</h2>
+    <p>Read the job, then press the keys on your real keyboard. <b>Hold down Ctrl first</b>, then tap the letter.</p>
+    <p class="muted">Stuck? The keyboard picture will light up the keys to press. Some shortcuts would really close or open your tabs, so for those you’ll just pick the right keys.</p>
+    <button class="btn ghost" id="sheetBtn">📄 Show the cheat sheet</button></div>
+  <div class="panel sheet" id="sheet" hidden></div>
+</section>
+
+<section id="race" hidden>
+  <div class="hud"><span class="pill" id="hTrack"></span><span class="pill">Lap <b id="hLap">1</b>/<b id="hLaps">10</b></span><span class="pill">Score <b id="hScore">0</b></span><span class="pill">🔥 <b id="hStreak">0</b></span></div>
+  <div class="panel track">
+    <div class="timer"><div id="timerBar"></div></div>
+    <div class="task" id="task"></div>
+    <div class="does" id="does"></div>
+    <div class="howto" id="howto"></div>
+    <div class="pressed" id="pressed" aria-live="polite"></div>
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="car" id="car" aria-hidden="true">🏎️</div>
+  </div>
+  <div class="panel" id="raceKbPanel" hidden><div class="kb" id="raceKb"></div></div>
+  <p class="muted center" id="focusTip">Tip: if keys aren’t working, click anywhere on this page first.</p>
+</section>
+
+<section id="done" hidden>
+  <div class="panel" id="doneCard"></div>
+</section>
+</div>
+
+<footer>Mr. Sandlin's Technology Classroom</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),1600);}
+// ---------- Pixel the guide: step-by-step lessons ----------
+// Guide.start(steps, {key, onDone}). Each step: {say, target?, check?, enter?, hint?, done?}
+// If a step has check(), Pixel waits until it returns true. Otherwise a Next button shows.
+const Guide=(()=>{
+  const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
+  const canSpeak='speechSynthesis' in window;
+  let steps=[], i=0, poll=0, hintT=0, opts={}, running=false, autoRead=store.get('guide-autoread')==='1', bar=null;
+  function clean(t){ return t.replace(/<[^>]+>/g,'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').replace(/\s+/g,' ').trim(); }
+  function speak(t){ if(!canSpeak) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(clean(t)); u.rate=.95; speechSynthesis.speak(u); }catch(e){} }
+  function ensureBar(){
+    if(bar) return; bar=document.createElement('div'); bar.className='guidebar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Guide');
+    bar.innerHTML=`<div class="gb-card"><div class="gb-av" aria-hidden="true">🤖</div><div class="gb-main">
+      <div class="gb-top"><div class="gb-dots" id="gbDots"></div><button class="gb-skip" id="gbMin" aria-expanded="true">▾ Hide</button><button class="gb-skip" id="gbSkip">Skip lessons</button></div>
+      <div class="gb-text" id="gbText" aria-live="polite"></div><div id="gbHint"></div>
+      <div class="gb-btns">${canSpeak?'<button class="btn ghost small" id="gbRead">🔊 Read to me</button><button class="btn ghost small" id="gbAuto" aria-pressed="false"></button>':''}<button class="btn ghost small" id="gbHintBtn">💡 Help</button><button class="btn sun gb-next" id="gbNext" hidden>Next ▶</button></div>
+    </div></div>`;
+    document.body.append(bar);
+    bar.querySelector('#gbSkip').onclick=()=>finish(true);
+    const mn=bar.querySelector('#gbMin'); mn.onclick=()=>{ const m=bar.classList.toggle('mini'); document.body.classList.toggle('guidemini',m); mn.textContent=m?'▴ Show Pixel':'▾ Hide'; mn.setAttribute('aria-expanded',!m); };
+    bar.querySelector('#gbHintBtn').onclick=showHint;
+    bar.querySelector('#gbNext').onclick=next;
+    const rd=bar.querySelector('#gbRead'); if(rd) rd.onclick=()=>speak(bar.querySelector('#gbText').textContent+' '+(bar.querySelector('#gbHint').textContent||''));
+    const au=bar.querySelector('#gbAuto'); if(au){ const set=()=>{ au.textContent=autoRead?'🔈 Auto-read: on':'🔈 Auto-read: off'; au.setAttribute('aria-pressed',autoRead); }; set(); au.onclick=()=>{ autoRead=!autoRead; store.set('guide-autoread',autoRead?'1':'0'); set(); if(autoRead) speak(bar.querySelector('#gbText').textContent); }; }
+  }
+  function mark(){ document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const s=steps[i]; if(!s||!s.target) return; const el=typeof s.target==='function'?s.target():document.querySelector(s.target); if(el){ el.classList.add('guide-target'); return el; } }
+  function dots(){ bar.querySelector('#gbDots').innerHTML=steps.map((_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join(''); }
+  function go(n){
+    clearInterval(poll); clearTimeout(hintT); i=n; const s=steps[i]; ensureBar(); dots();
+    if(s.enter) s.enter();
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.say; t.classList.remove('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=!!s.check; nb.textContent=i===steps.length-1&&!s.check?'Finish ✓':'Next ▶';
+    bar.querySelector('#gbHintBtn').hidden=!s.hint;
+    setTimeout(()=>{ if(!running||i!==n) return; const el=mark(); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+    if(autoRead) speak(s.say);
+    if(s.check){ poll=setInterval(()=>{ if(!document.querySelector('.guide-target')) mark(); try{ if(s.check()) win(); }catch(e){} },250); hintT=setTimeout(showHint, s.hintAfter||20000); }
+  }
+  function showHint(){ const s=steps[i]; if(!s||!s.hint) return; bar.querySelector('#gbHint').innerHTML=`<div class="gb-hint">💡 ${typeof s.hint==='function'?s.hint():s.hint}</div>`; if(autoRead) speak(bar.querySelector('#gbHint').textContent); }
+  function win(){
+    clearInterval(poll); clearTimeout(hintT); const s=steps[i];
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.done||'Great job!'; t.classList.add('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=false; nb.textContent=i===steps.length-1?'Finish ✓':'Next ▶'; nb.classList.remove('gb-next'); void nb.offsetWidth; nb.classList.add('gb-next'); nb.focus({preventScroll:true});
+    burst(); if(autoRead) speak(t.textContent);
+  }
+  function burst(){ const e=['⭐','✨','🎉','💫']; for(let k=0;k<10;k++){ const b=document.createElement('span'); b.className='burst'; b.textContent=e[k%4]; b.style.left=(window.innerWidth/2)+'px'; b.style.top=(window.innerHeight-190)+'px';
+    b.style.setProperty('--dx',(Math.random()*300-150)+'px'); b.style.setProperty('--dy',(-80-Math.random()*200)+'px'); b.style.setProperty('--r',(Math.random()*360)+'deg'); document.body.append(b); setTimeout(()=>b.remove(),1000);} }
+  function next(){ if(i+1<steps.length) go(i+1); else finish(false); }
+  function finish(skipped){ clearInterval(poll); clearTimeout(hintT); running=false; if(canSpeak) try{speechSynthesis.cancel();}catch(e){}
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    if(bar){ bar.remove(); bar=null; } document.body.classList.remove('guiding');
+    if(opts.key && !skipped) store.set(opts.key,'1'); if(opts.onDone) opts.onDone(skipped); }
+  return {
+    start(s,o={}){ steps=s; opts=o; running=true; document.body.classList.add('guiding'); go(0); },
+    stop(){ if(running) finish(true); },
+    seen(key){ return store.get(key)==='1'; },
+    speak, get running(){ return running; }
+  };
+})();
+// Wires the start box: "Start the lessons" / "Free play"
+function setupStart(key, lessons, afterLessons){
+  const box=$('startBox'), main=$('main');
+  const free=()=>{ box.hidden=true; main.hidden=false; };
+  $('lessonBtn').onclick=()=>{ box.hidden=true; main.hidden=false; Guide.start(lessons(), {key, onDone:(skipped)=>{ if(afterLessons) afterLessons(skipped); }}); };
+  $('freeBtn').onclick=free;
+  if(Guide.seen(key)){ $('lessonBtn').textContent='▶ Do the lessons again'; $('freeBtn').classList.remove('ghost'); $('freeBtn').textContent='▶ Free play'; }
+}
+
+// k: key codes. press: true if the browser lets the page catch it; otherwise it becomes a 3-choice question.
+// keys: what to show. win / cb override for Windows or Chromebook.
+const SC=[
+ // editing
+ {t:'edit',task:'Copy',does:'Copies what you selected so you can paste it somewhere else.',keys:['Ctrl','C'],k:{ctrl:1,code:'KeyC'},press:1},
+ {t:'edit',task:'Paste',does:'Puts what you copied where your cursor is.',keys:['Ctrl','V'],k:{ctrl:1,code:'KeyV'},press:1},
+ {t:'edit',task:'Cut',does:'Removes what you selected so you can paste it somewhere else.',keys:['Ctrl','X'],k:{ctrl:1,code:'KeyX'},press:1},
+ {t:'edit',task:'Undo a mistake',does:'Takes back the last thing you did.',keys:['Ctrl','Z'],k:{ctrl:1,code:'KeyZ'},press:1},
+ {t:'edit',task:'Redo',does:'Brings back what you just undid.',win:{keys:['Ctrl','Y'],k:{ctrl:1,code:'KeyY'}},cb:{keys:['Ctrl','Shift','Z'],k:{ctrl:1,shift:1,code:'KeyZ'}},press:1},
+ {t:'edit',task:'Select everything',does:'Highlights all the text or files at once.',keys:['Ctrl','A'],k:{ctrl:1,code:'KeyA'},press:1},
+ {t:'edit',task:'Save your work',does:'Saves the document you’re working on.',keys:['Ctrl','S'],k:{ctrl:1,code:'KeyS'},press:1},
+ {t:'edit',task:'Print',does:'Opens the print window.',keys:['Ctrl','P'],k:{ctrl:1,code:'KeyP'},press:1},
+ {t:'edit',task:'Find a word on the page',does:'Opens a search box to find words on the page or in a document.',keys:['Ctrl','F'],k:{ctrl:1,code:'KeyF'},press:1},
+ {t:'edit',task:'Make text bold',does:'Turns selected text bold.',keys:['Ctrl','B'],k:{ctrl:1,code:'KeyB'},press:1},
+ {t:'edit',task:'Make text italic',does:'Turns selected text slanted.',keys:['Ctrl','I'],k:{ctrl:1,code:'KeyI'},press:1},
+ {t:'edit',task:'Underline text',does:'Puts a line under selected text.',keys:['Ctrl','U'],k:{ctrl:1,code:'KeyU'},press:1},
+ // browser
+ {t:'web',task:'Open a new tab',does:'Opens a fresh browser tab.',keys:['Ctrl','T'],press:0},
+ {t:'web',task:'Close this tab',does:'Closes the tab you’re on.',keys:['Ctrl','W'],press:0},
+ {t:'web',task:'Bring back a tab you closed by accident',does:'Reopens the last tab you closed. A lifesaver!',keys:['Ctrl','Shift','T'],press:0},
+ {t:'web',task:'Jump to the next tab',does:'Moves to the tab on the right.',keys:['Ctrl','Tab'],press:0},
+ {t:'web',task:'Reload the page',does:'Refreshes the page when it’s stuck or out of date.',keys:['Ctrl','R'],k:{ctrl:1,code:'KeyR'},press:1},
+ {t:'web',task:'Zoom in',does:'Makes everything on the page bigger.',keys:['Ctrl','+'],k:{ctrl:1,code:['Equal','NumpadAdd']},press:1},
+ {t:'web',task:'Zoom out',does:'Makes everything on the page smaller.',keys:['Ctrl','−'],k:{ctrl:1,code:['Minus','NumpadSubtract']},press:1},
+ {t:'web',task:'Reset the zoom',does:'Puts the page back to normal size.',keys:['Ctrl','0'],k:{ctrl:1,code:['Digit0','Numpad0']},press:1},
+ {t:'web',task:'Jump to the address bar',does:'Puts your cursor in the address bar so you can type a website.',keys:['Ctrl','L'],k:{ctrl:1,code:'KeyL'},press:1},
+ {t:'web',task:'Bookmark this page',does:'Saves the page to your bookmarks.',keys:['Ctrl','D'],k:{ctrl:1,code:'KeyD'},press:1},
+ // typing tricks
+ {t:'type',task:'Delete a whole word',does:'Erases the word before your cursor in one go.',keys:['Ctrl','Backspace'],k:{ctrl:1,code:'Backspace'},press:1},
+ {t:'type',task:'Jump one word to the right',does:'Moves your cursor a whole word at a time.',keys:['Ctrl','→'],k:{ctrl:1,code:'ArrowRight'},press:1},
+ {t:'type',task:'Jump one word to the left',does:'Moves your cursor back a whole word.',keys:['Ctrl','←'],k:{ctrl:1,code:'ArrowLeft'},press:1},
+ {t:'type',task:'Select one letter to the right',does:'Highlights text one letter at a time.',keys:['Shift','→'],k:{shift:1,code:'ArrowRight'},press:1},
+ {t:'type',task:'Select a whole word to the right',does:'Highlights the next word.',keys:['Ctrl','Shift','→'],k:{ctrl:1,shift:1,code:'ArrowRight'},press:1},
+ {t:'type',task:'Jump to the start of the line',does:'Moves your cursor to the beginning of the line.',win:{keys:['Home'],k:{code:'Home'}},cb:{keys:['Search','←'],k:[{meta:1,code:'ArrowLeft'},{code:'Home'}]},press:1},
+ {t:'type',task:'Jump to the top of the document',does:'Goes all the way to the beginning.',win:{keys:['Ctrl','Home'],k:{ctrl:1,code:'Home'}},cb:{keys:['Ctrl','Search','←'],k:[{ctrl:1,meta:1,code:'ArrowLeft'},{ctrl:1,code:'Home'}]},press:1},
+ // computer
+ {t:'sys',task:'Switch to another open window',does:'Flips between your open apps and windows.',keys:['Alt','Tab'],press:0},
+ {t:'sys',task:'Take a screenshot of part of the screen',does:'Lets you drag a box to capture just part of the screen.',win:{keys:['Win','Shift','S']},cb:{keys:['Ctrl','Shift','⧉ Show windows']},press:0},
+ {t:'sys',task:'Lock the computer when you walk away',does:'Locks the screen so nobody can use your account.',win:{keys:['Win','L']},cb:{keys:['Search','L']},press:0},
+ {t:'sys',task:'Open the emoji picker',does:'Opens a menu of emojis to type with.',win:{keys:['Win','.']},cb:{keys:['Search','Shift','Space']},press:0},
+ {t:'sys',task:'Open Task Manager for a frozen app',does:'Shows running apps so you can close one that’s stuck.',win:{keys:['Ctrl','Shift','Esc']},cb:{keys:['Search','Esc']},press:0},
+ {t:'sys',task:'Show the desktop',does:'Hides all windows to show your desktop.',win:{keys:['Win','D']},cb:{keys:['Search','Alt','M']},press:0},
+];
+const TRACKS={ edit:['Editing Basics','Copy, paste, undo, and more.','c-indigo'], web:['Browser Boost','Tabs, zoom, and refresh.','c-teal'], type:['Typing Tricks','Zip around your text.','c-sun'], sys:['Computer Control','Windows, screenshots, and locking.','c-coral'], mix:['Grand Prix','A mix of everything.','c-indigo'] };
+const LAPS=10, TIME=8000;
+let helpT=0, timed=false, plat='win', track=null, laps=[], lap=0, score=0, streak=0, best=0, misses=0, right=0, active=false, t0=0, raf=0, need=[], firstTry=true;
+
+const keysOf=s=>(s[plat]&&s[plat].keys)||s.keys;
+const comboOf=s=>(s[plat]&&s[plat].k)||s.k;
+const pressable=s=>!!s.press && !!comboOf(s);
+const kbd=k=>k.map(x=>`<kbd>${esc(x)}</kbd>`).join('<span class="plus">+</span>');
+
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ plat=b.dataset.p; document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b)); if(!$('sheet').hidden) drawSheet(); });
+document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ timed=b.dataset.tm==='1'; document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+$('tracks').innerHTML=Object.entries(TRACKS).map(([k,v])=>`<button class="${v[2]}" data-t="${k}"><b>${v[0]}</b><span>${v[1]}</span></button>`).join('');
+$('tracks').querySelectorAll('button').forEach(b=>b.onclick=()=>start(b.dataset.t));
+$('sheetBtn').onclick=()=>{ $('sheet').hidden=!$('sheet').hidden; if(!$('sheet').hidden) drawSheet(); };
+function drawSheet(){
+  $('sheet').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Cheat sheet (${plat==='win'?'Windows':'Chromebook'})</h2><button class="btn ghost small" onclick="window.print()">🖨️ Print</button></div>`+
+    Object.entries(TRACKS).filter(([k])=>k!=='mix').map(([k,v])=>`<h3>${v[0]}</h3><table>${SC.filter(s=>s.t===k).map(s=>`<tr><td>${kbd(keysOf(s))}</td><td><b>${esc(s.task)}</b><br><span class="muted">${esc(s.does)}</span></td></tr>`).join('')}</table>`).join('');
+}
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function start(t){
+  track=t; const pool=t==='mix'?SC.slice():SC.filter(s=>s.t===t);
+  laps=[]; while(laps.length<LAPS){ laps.push(...shuffle(pool.slice())); } laps=laps.slice(0,LAPS);
+  for(let i=1;i<laps.length;i++) if(laps[i]===laps[i-1]) [laps[i],laps[(i+1)%laps.length]]=[laps[(i+1)%laps.length],laps[i]];
+  lap=0; score=0; streak=0; best=0; misses=0; right=0; need=[];
+  $('menu').hidden=true; $('done').hidden=true; $('race').hidden=false; $('hTrack').textContent=TRACKS[t][0]; $('hLaps').textContent=LAPS;
+  next();
+}
+function next(){
+  if(lap>=LAPS) return finish();
+  const s=laps[lap]; active=true; firstTry=true; t0=performance.now();
+  $('hLap').textContent=lap+1; $('hScore').textContent=score; $('hStreak').textContent=streak;
+  $('task').textContent=s.task; $('does').textContent=s.does; $('fb').innerHTML=''; $('pressed').innerHTML=''; $('choices').innerHTML='';
+  $('car').style.left=`calc(${(lap/LAPS)*88}% + 12px)`;
+  $('timerBar').parentElement.hidden=!timed;
+  $('howto').textContent=pressable(s)?(keysOf(s).length>1?`Hold ${keysOf(s).slice(0,-1).join(' + ')}, then tap the last key.`:'Press one key.'):'';
+  $('raceKbPanel').hidden=false; drawKb($('raceKb'),[]);
+  clearTimeout(helpT); helpT=setTimeout(()=>{ if(active&&pressable(s)){ drawKb($('raceKb'),keysOf(s)); $('howto').textContent='Need help? Press the yellow keys on the keyboard picture.'; } }, timed?5000:3000);
+  if(!pressable(s)){
+    const wrongs=shuffle(SC.filter(x=>x!==s && keysOf(x).join()!==keysOf(s).join())).slice(0,2);
+    const opts=shuffle([s,...wrongs]);
+    $('pressed').innerHTML='<span class="muted">Pick the right keys:</span>';
+    $('choices').innerHTML=opts.map((o,i)=>`<button data-i="${i}">${kbd(keysOf(o))}</button>`).join('');
+    $('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      if(!active) return; const o=opts[+b.dataset.i];
+      if(o===s){ b.classList.add('right'); success(s); }
+      else { b.classList.add('wrong'); miss(s, `That one is “${o.task.toLowerCase()}.”`); }
+    });
+  } else $('pressed').innerHTML='<span class="muted">Press the keys on your keyboard…</span>';
+  cancelAnimationFrame(raf); tick();
+}
+function tick(){ if(!timed) return; const p=Math.max(0,1-(performance.now()-t0)/TIME); $('timerBar').style.width=(p*100)+'%'; if(active) raf=requestAnimationFrame(tick); }
+function success(s){
+  active=false; const el=performance.now()-t0, bonus=firstTry?Math.round(50*Math.max(0,1-el/TIME)):0;
+  const pts=firstTry?100+(timed?bonus:0):25; clearTimeout(helpT); score+=pts; if(firstTry){ right++; streak++; best=Math.max(best,streak); } 
+  $('pressed').innerHTML=kbd(keysOf(s)).replaceAll('<kbd>','<kbd class="kc hot">');
+  $('does').textContent=s.does;
+  $('fb').innerHTML=`<span class="ok">${firstTry?(timed&&el<2000?'⚡ Lightning fast!':'✓ Nice!'):'✓ Got it.'}</span> +${pts}`; drawKb($('raceKb'),[]);
+  $('hScore').textContent=score; $('hStreak').textContent=streak;
+  lap++; setTimeout(next, 1400);
+}
+function miss(s, msg){
+  misses++; streak=0; $('hStreak').textContent=0; firstTry=false;
+  $('task').classList.remove('shake'); void $('task').offsetWidth; $('task').classList.add('shake');
+  if(!need.includes(s)) need.push(s);
+  $('fb').innerHTML=`<span class="no">Oops, not that one.</span> ${esc(msg||'')} The answer is ${kbd(keysOf(s))}${pressable(s)?'. Press it to keep going!':''}`;
+  if(pressable(s)) drawKb($('raceKb'),keysOf(s));
+  if(!pressable(s)){ active=false; $('choices').querySelectorAll('button').forEach(b=>{ if(b.innerHTML===kbd(keysOf(s))) b.classList.add('right'); }); $('does').textContent=s.does; lap++; setTimeout(next,2600); }
+}
+const MODS=['Control','Shift','Alt','Meta','OS'];
+window.addEventListener('keydown',e=>{
+  if($('race').hidden || !active) return;
+  const s=laps[lap]; if(!pressable(s)) return;
+  const parts=[]; if(e.ctrlKey) parts.push('Ctrl'); if(e.shiftKey) parts.push('Shift'); if(e.altKey) parts.push('Alt'); if(e.metaKey) parts.push(plat==='cb'?'Search':'Win');
+  liveDown(e);
+  if(MODS.includes(e.key)){ $('pressed').innerHTML=parts.map(p=>`<kbd class="kc">${p}</kbd>`).join('<span class="plus">+</span>'); return; }
+  e.preventDefault();
+  if(e.repeat) return;
+  const match=c=>[].concat(c.code).includes(e.code) && !!c.ctrl===e.ctrlKey && !!c.shift===e.shiftKey && !!c.alt===e.altKey && !!c.meta===e.metaKey;
+  const ok=[].concat(comboOf(s)).some(match);
+  if(ok) success(s);
+  else { const k=e.key.length===1?e.key.toUpperCase():e.key.replace('Arrow',''); const shown=[...parts,k];
+    $('pressed').innerHTML=shown.map(p=>`<kbd class="kc">${esc(p)}</kbd>`).join('<span class="plus">+</span>');
+    const what=SC.find(x=>pressable(x)&&[].concat(comboOf(x)).some(match));
+    miss(s, what?`That’s the shortcut for “${what.task.toLowerCase()}.”`:'');
+  }
+},true);
+window.addEventListener('keyup',e=>{ if(!$('race').hidden && active && MODS.includes(e.key)) $('pressed').innerHTML='<span class="muted">Press the keys on your keyboard…</span>'; });
+
+function finish(){
+  cancelAnimationFrame(raf); clearTimeout(helpT); $('raceKbPanel').hidden=true; $('race').hidden=true; $('done').hidden=false;
+  const rank=right===LAPS?'🏆 Speed Champion':right>=8?'🥈 Pro Driver':right>=5?'🥉 Rookie Racer':'🚗 Learner’s Permit';
+  $('doneCard').innerHTML=`<h2 style="font-size:2rem">${rank}</h2>
+    <div class="scoreRow"><div><span class="big">${score}</span><small>points</small></div><div><span class="big">${right}/${LAPS}</span><small>first try</small></div><div><span class="big">${best}</span><small>best streak</small></div></div>
+    ${need.length?`<h3>Practice these</h3><ul class="practice">${need.map(s=>`<li>${kbd(keysOf(s))} <b>${esc(s.task)}</b></li>`).join('')}</ul>`:'<p class="ok">Perfect race! Try another track.</p>'}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" id="again">Race again</button><button class="btn ghost" id="menuBtn">Pick another track</button></div>`;
+  $('again').onclick=()=>start(track); $('menuBtn').onclick=()=>{ $('done').hidden=true; $('menu').hidden=false; };
+}
+
+// ---------- on-screen keyboard ----------
+const KB={
+ win:[['Esc','1','2','3','4','5','6','7','8','9','0','−','+','Backspace:w2','Home'],['Tab:w15','Q','W','E','R','T','Y','U','I','O','P'],['Caps:w15','A','S','D','F','G','H','J','K','L','Enter:w2'],['Shift:w2','Z','X','C','V','B','N','M','.','Shift:w2','↑'],['Ctrl:w15','Win','Alt','Space:w6','Alt','Ctrl','←','↓','→']],
+ cb:[['Esc','⧉ Show windows:w15','1','2','3','4','5','6','7','8','9','0','−','+','Backspace:w2'],['Tab:w15','Q','W','E','R','T','Y','U','I','O','P'],['Search:w15','A','S','D','F','G','H','J','K','L','Enter:w2'],['Shift:w2','Z','X','C','V','B','N','M','.','Shift:w2','↑'],['Ctrl:w15','Alt','Space:w6','Alt','Ctrl','←','↓','→']]};
+const CODE2K={ControlLeft:'Ctrl',ControlRight:'Ctrl',ShiftLeft:'Shift',ShiftRight:'Shift',AltLeft:'Alt',AltRight:'Alt',MetaLeft:'Win',MetaRight:'Win',Backspace:'Backspace',Tab:'Tab',Enter:'Enter',Escape:'Esc',Space:'Space',Home:'Home',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Minus:'−',Equal:'+',Period:'.',CapsLock:'Caps'};
+const keyName=code=>{ let k=CODE2K[code]||(code.startsWith('Key')?code.slice(3):code.startsWith('Digit')?code.slice(5):null); if(k==='Win'&&plat==='cb') k='Search'; return k; };
+let held=new Set();
+function drawKb(el, need){
+  const n=new Set(need);
+  el.innerHTML=KB[plat].map(r=>`<div class="r">${r.map(x=>{ const [l,w]=x.split(':'); return `<div class="k ${w||''} ${n.has(l)?'need':''} ${held.has(l)?'down':''}" data-k="${esc(l)}">${esc(l)}</div>`; }).join('')}</div>`).join('');
+}
+function liveDown(e){ const k=keyName(e.code); if(!k) return; held.add(k); document.querySelectorAll(`.kb .k[data-k="${CSS.escape(k)}"]`).forEach(x=>x.classList.add('down')); }
+window.addEventListener('keydown',liveDown);
+window.addEventListener('keyup',e=>{ const k=keyName(e.code); if(!k) return; held.delete(k); document.querySelectorAll(`.kb .k[data-k="${CSS.escape(k)}"]`).forEach(x=>x.classList.remove('down')); });
+window.addEventListener('blur',()=>{ held.clear(); document.querySelectorAll('.kb .k.down').forEach(x=>x.classList.remove('down')); });
+
+// ---------- Driving School lessons ----------
+const did={};
+$('practice').addEventListener('keydown',e=>{ if(e.ctrlKey&&e.code==='KeyA') did.all=true; });
+let copied='';
+const markCopy=()=>{ const p=$('practice'); if(p.selectionEnd>p.selectionStart){ copied=p.value.slice(p.selectionStart,p.selectionEnd); did.copy=true; } };
+$('practice').addEventListener('copy',markCopy);
+$('practice').addEventListener('keydown',e=>{ if(e.ctrlKey&&e.code==='KeyC') markCopy(); });
+// if the browser blocks the real clipboard, paste what was copied anyway so the lesson still works
+$('pasteBox').addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.code==='KeyZ') did.undo=true;
+  if(e.ctrlKey&&e.code==='KeyV'){ const box=$('pasteBox'), before=box.value; setTimeout(()=>{ if(box.value===before && copied){ box.focus(); document.execCommand('insertText',false,copied); } },150); }
+});
+window.addEventListener('keydown',e=>{ if(e.key==='Control') did.ctrl=true; });
+const allSelected=()=>{ const p=$('practice'); return p.selectionStart===0&&p.selectionEnd===p.value.length&&p.value.length>0; };
+setupStart('speedway-lessons', ()=>[
+  { enter:()=>{ $('menu').hidden=true; $('school').hidden=false; $('practice').value='I love pizza and tacos!'; $('pasteBox').value=''; Object.keys(did).forEach(k=>delete did[k]); drawKb($('schoolKb'),['Ctrl']); },
+    say:'Shortcuts are key combos that do jobs fast. First, find the <b>Ctrl</b> key. It’s in the <b>bottom-left corner</b> of your keyboard. Press it!',
+    target:'#schoolKb', check:()=>did.ctrl, hint:'Look at the yellow key on the keyboard picture. Find the same key on your real keyboard.',
+    done:'That’s <b>Ctrl</b>! It’s short for “Control.” Most shortcuts start with it.' },
+  { enter:()=>{ drawKb($('schoolKb'),['Ctrl','A']); $('practice').focus(); $('practice').setSelectionRange(0,0); },
+    say:'Click in the <b>Words to copy</b> box. Then <b>hold down Ctrl</b>, and while you hold it, <b>tap A</b>.',
+    target:'#practice', check:()=>did.all&&allSelected(), hint:'Keep your finger on Ctrl. Tap A once. Then let go of both.',
+    done:'<b>Ctrl + A</b> selects <b>all</b> the words. See how they’re highlighted?' },
+  { enter:()=>{ drawKb($('schoolKb'),['Ctrl','C']); const p=$('practice'); p.focus(); p.select(); },
+    say:'Now <b>copy</b> the words. Hold <b>Ctrl</b> and tap <b>C</b>. (C is for Copy!)', target:'#practice',
+    check:()=>did.copy, hint:'If the words aren’t highlighted anymore, press Ctrl + A again first.',
+    done:'Copied! The computer is remembering those words for you.' },
+  { enter:()=>{ drawKb($('schoolKb'),['Ctrl','V']); $('pasteBox').focus(); },
+    say:'Click in the empty <b>Paste box</b>. Then hold <b>Ctrl</b> and tap <b>V</b> to <b>paste</b>.', target:'#pasteBox',
+    check:()=>/pizza/.test($('pasteBox').value), hint:'Click the empty box first so your cursor is in it. Then press Ctrl + V.',
+    done:'Pasted! Copy and paste saves tons of typing.' },
+  { enter:()=>{ drawKb($('schoolKb'),['Ctrl','Z']); $('pasteBox').focus(); },
+    say:'Oops, let’s take that back! Hold <b>Ctrl</b> and tap <b>Z</b> to <b>undo</b>.', target:'#pasteBox',
+    check:()=>did.undo, hint:'Click in the Paste box, then press Ctrl + Z.',
+    done:'<b>Undo</b> takes back your last change. It fixes almost any mistake!' },
+  { enter:()=>{ $('school').hidden=true; $('menu').hidden=false; },
+    say:'You’re ready to race! 🏁 Tap <b>Finish</b>, then pick <b>Editing Basics</b>. The timer is off, so take your time.', target:'[data-t="edit"]' },
+], ()=>{ $('school').hidden=true; $('menu').hidden=false; });
+
+</script>
+</body>
+</html>

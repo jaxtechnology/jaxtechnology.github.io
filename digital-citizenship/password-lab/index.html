@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Password Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔑</text></svg>">
+<style>
+:root{
+  --paper:#f5f6fb; --panel:#ffffff; --panel2:#eef0f8; --ink:#1b2140; --soft:#565d7a; --line:#d9dcea;
+  --indigo:#4a4ddb; --sun:#ffc83d; --teal:#0b7a6e; --coral:#ff6b57; --good:#1f8a5b; --bad:#d63a3f; --accent:#4a4ddb;
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; } }
+:root[data-theme="dark"]{ --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:1.0625rem;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 64px}
+.back{display:inline-flex;gap:6px;color:var(--accent);font-weight:800;text-decoration:none;margin-bottom:14px}
+.back:hover{text-decoration:underline}
+h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.035em}
+h2{margin:0 0 8px;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+.sub{margin:10px 0 0;color:var(--soft);font-size:1.15rem;max-width:62ch}
+.hdr{padding-bottom:22px;border-bottom:2px solid var(--line);margin-bottom:26px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:20px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:var(--indigo);color:#fff;transition:transform .1s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#1b2140} .btn.teal{background:var(--teal)} .btn.coral{background:var(--coral);color:#1b2140}
+.btn.small{padding:7px 12px;font-size:.92rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-weight:800}
+.tab[aria-selected="true"]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.muted{color:var(--soft)}
+.ok{color:var(--good);font-weight:800} .no{color:var(--bad);font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.9rem;background:var(--panel2)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:44px;padding-top:18px;border-top:2px solid var(--line);color:var(--soft);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Pixel the guide ---------- */
+.startbox{display:flex;gap:18px;align-items:center;background:var(--panel);border:3px solid var(--indigo);border-radius:24px;padding:22px;margin-bottom:22px}
+.sb-av,.gb-av{flex:none;width:72px;height:72px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:2.6rem}
+.startbox p{margin:4px 0 14px;font-size:1.2rem}
+.startbox .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.big{font-size:1.25rem;padding:14px 26px}
+body.guiding{padding-bottom:210px}
+.guidebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.gb-card{max-width:820px;margin:0 auto;background:var(--panel);border:3px solid var(--indigo);border-radius:22px;box-shadow:0 10px 30px rgba(20,24,60,.25);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.gb-av{width:60px;height:60px;font-size:2.1rem}
+.gb-main{flex:1;min-width:0}
+.gb-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gb-dots{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
+.gb-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.gb-dots i.on{background:var(--indigo)} .gb-dots i.now{background:var(--sun);outline:2px solid var(--indigo)}
+.gb-skip{background:none;border:0;color:var(--soft);font-weight:700;font-size:.9rem;text-decoration:underline}
+.gb-text{font-size:clamp(1.1rem,3.4vw,1.3rem);font-weight:700;line-height:1.35}
+.gb-text.win{color:var(--good)}
+.gb-hint{margin-top:6px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:1rem}
+.gb-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gb-btns .btn{padding:9px 16px}
+.gb-next{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.guide-target{position:relative;z-index:5;outline:4px solid var(--sun)!important;outline-offset:4px;border-radius:12px;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{outline-color:#ffc83d}50%{outline-color:#ff6b57}}
+.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.8rem;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.learnmore{margin-top:10px}
+.learnmore summary{cursor:pointer;font-weight:800;color:var(--accent)}
+@media (max-width:560px){ .gb-av{width:44px;height:44px;font-size:1.5rem} .startbox{flex-direction:column;text-align:center} .startbox .row{justify-content:center} body.guiding{padding-bottom:240px} }
+@media (prefers-reduced-motion:reduce){ .guide-target{animation:none} .burst{display:none} }
+
+.guidebar.mini .gb-text,.guidebar.mini #gbHint,.guidebar.mini .gb-btns{display:none}
+.guidebar.mini .gb-av{width:36px;height:36px;font-size:1.3rem}
+.guidebar.mini .gb-card{max-width:420px;padding:8px 12px;align-items:center}
+body.guiding.guidemini{padding-bottom:80px}
+@media (max-width:560px){
+  .gb-card{padding:10px 12px;gap:10px}
+  .gb-text{font-size:1.02rem}
+  .gb-btns{margin-top:6px;gap:6px}
+  .gb-btns .btn{padding:6px 10px;font-size:.85rem}
+  body.guiding{padding-bottom:200px}
+}
+
+.warn{background:#fff1c7;color:#3a2f00;border-radius:14px;padding:12px 16px;margin-bottom:20px}
+.lbl{font-weight:800;display:block;margin-bottom:6px}
+.pwrow{display:flex;gap:10px}
+.pwrow input,.qin{flex:1;min-width:0;font-family:var(--mono);font-size:1.25rem;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel2)}
+.meter{height:14px;border-radius:999px;background:var(--panel2);overflow:hidden;margin:16px 0 10px}
+.meter div{height:100%;width:0;border-radius:999px;transition:width .25s,background .25s}
+.result{font-size:1.1rem;min-height:1.6em}
+.result b.big{font-size:1.4rem}
+.try{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.try button{font-family:var(--mono);border:2px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 12px}
+#parts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.part{font-family:var(--mono);border-radius:10px;padding:6px 10px;border:2px solid var(--line);font-size:1rem}
+.part small{display:block;font-family:var(--font);font-size:.75rem;color:var(--soft)}
+.part.weak{border-color:var(--bad)} .part.fine{border-color:var(--good)}
+.why{margin:0;padding-left:20px} .why li{margin:4px 0}
+.phrase{font-family:var(--mono);font-size:clamp(1.3rem,5vw,2rem);font-weight:700;background:var(--panel2);border-radius:14px;padding:16px;margin:12px 0;word-break:break-all;text-align:center}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chk{display:flex;gap:6px;align-items:center}
+select{padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel2)}
+.tip{background:var(--panel2);border-radius:12px;padding:10px 14px}
+.qhead{display:flex;justify-content:space-between;align-items:center}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.vs button{font-family:var(--mono);font-size:1.2rem;padding:22px 12px;border-radius:16px;border:3px solid var(--line);background:var(--panel2);word-break:break-all}
+.vs button:hover{border-color:var(--accent)}
+.vs button.right{border-color:var(--good)} .vs button.wrong{border-color:var(--bad)}
+.vs small{display:block;font-family:var(--font);font-size:.85rem;color:var(--soft);margin-top:6px}
+@media (max-width:560px){.vs{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/digital-citizenship/">← Digital Citizenship</a>
+<div class="hdr">
+  <h1>Password Lab</h1>
+  <p class="sub">How fast could a hacker’s computer guess a password? Let’s find out!</p>
+</div>
+<div class="startbox" id="startBox"><div class="sb-av" aria-hidden="true">🤖</div><div>
+  <b style="font-size:1.4rem">Hi! I’m Pixel.</b>
+  <p>I’ll show you what makes a password strong, and how to make one you can remember.</p>
+  <div class="row"><button class="btn big" id="lessonBtn">▶ Start the lessons</button><button class="btn ghost big" id="freeBtn">Free play</button></div></div></div>
+<div id="main" hidden>
+<div class="warn">🛑 <b>Never type your real password here.</b> Make up pretend ones to test. Nothing you type is saved.</div>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-tab="test">🧪 Test a password</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="build">🎲 Build a passphrase</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="quiz">⚔️ Which is stronger?</button>
+</div>
+
+<section id="tab-test">
+  <div class="panel">
+    <label for="pw" class="lbl">Practice password</label>
+    <div class="pwrow"><input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Try fluffy123">
+      <button class="btn ghost small" id="showBtn" aria-pressed="false">👁 Show</button></div>
+    <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+    <div class="result" id="result" aria-live="polite"></div>
+    <div class="try"><span class="muted">Try these:</span> <span id="tryList"></span></div>
+  </div>
+  <div class="panel" id="found" hidden><h2>What a hacker’s computer notices</h2><div id="parts"></div><ul class="why" id="why"></ul></div>
+  <div class="panel"><h2>How the guessing works</h2>
+    <p>A hacker’s computer can make <b>100,000 guesses every second</b>. It tries easy things first: common passwords, real words, names, years, and patterns like <b>123</b>.</p>
+    <p>The best way to beat it? Make your password <b>long</b>. Four random words together are easy for you to remember but very hard to guess.</p>
+    <details class="learnmore"><summary>Learn more</summary><p>Guessing programs also know tricks like swapping <b>o</b> for <b>0</b> or adding <b>!</b> at the end, so those don’t help much. Each extra random word multiplies the number of guesses needed by thousands.</p></details></div>
+</section>
+
+<section id="tab-build" hidden>
+  <div class="panel">
+    <h2>Make a passphrase</h2>
+    <p class="muted">Four random words and a number. Long, strong, and easy to remember!</p>
+    <div class="phrase" id="phrase"></div>
+    <div class="row"><button class="btn sun" id="rollBtn">🎲 Roll new words</button>
+      <label class="chk"><input type="checkbox" id="caps"> Capitalize words</label>
+      <select id="sep" aria-label="Separator"><option value="-">dash -</option><option value=".">dot .</option><option value="_">underscore _</option><option value="">no separator</option></select></div>
+    <div class="result" id="phraseResult"></div>
+    <p class="tip">💡 To remember it, picture a silly scene, like a <i>purple taco</i> floating down a <i>river</i>. Don’t use one from this page for real. Make up your own!</p>
+  </div>
+</section>
+
+<section id="tab-quiz" hidden>
+  <div class="panel">
+    <div class="qhead"><h2>Which is stronger?</h2><span class="pill" id="qScore">0 / 0</span></div>
+    <p class="muted">Pick the password that would take longer to guess.</p>
+    <div class="vs" id="vs"></div>
+    <div id="qResult" aria-live="polite"></div>
+  </div>
+</section>
+</div>
+
+<footer>Mr. Sandlin's Technology Classroom</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),1600);}
+// ---------- Pixel the guide: step-by-step lessons ----------
+// Guide.start(steps, {key, onDone}). Each step: {say, target?, check?, enter?, hint?, done?}
+// If a step has check(), Pixel waits until it returns true. Otherwise a Next button shows.
+const Guide=(()=>{
+  const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
+  const canSpeak='speechSynthesis' in window;
+  let steps=[], i=0, poll=0, hintT=0, opts={}, running=false, autoRead=store.get('guide-autoread')==='1', bar=null;
+  function clean(t){ return t.replace(/<[^>]+>/g,'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').replace(/\s+/g,' ').trim(); }
+  function speak(t){ if(!canSpeak) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(clean(t)); u.rate=.95; speechSynthesis.speak(u); }catch(e){} }
+  function ensureBar(){
+    if(bar) return; bar=document.createElement('div'); bar.className='guidebar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Guide');
+    bar.innerHTML=`<div class="gb-card"><div class="gb-av" aria-hidden="true">🤖</div><div class="gb-main">
+      <div class="gb-top"><div class="gb-dots" id="gbDots"></div><button class="gb-skip" id="gbMin" aria-expanded="true">▾ Hide</button><button class="gb-skip" id="gbSkip">Skip lessons</button></div>
+      <div class="gb-text" id="gbText" aria-live="polite"></div><div id="gbHint"></div>
+      <div class="gb-btns">${canSpeak?'<button class="btn ghost small" id="gbRead">🔊 Read to me</button><button class="btn ghost small" id="gbAuto" aria-pressed="false"></button>':''}<button class="btn ghost small" id="gbHintBtn">💡 Help</button><button class="btn sun gb-next" id="gbNext" hidden>Next ▶</button></div>
+    </div></div>`;
+    document.body.append(bar);
+    bar.querySelector('#gbSkip').onclick=()=>finish(true);
+    const mn=bar.querySelector('#gbMin'); mn.onclick=()=>{ const m=bar.classList.toggle('mini'); document.body.classList.toggle('guidemini',m); mn.textContent=m?'▴ Show Pixel':'▾ Hide'; mn.setAttribute('aria-expanded',!m); };
+    bar.querySelector('#gbHintBtn').onclick=showHint;
+    bar.querySelector('#gbNext').onclick=next;
+    const rd=bar.querySelector('#gbRead'); if(rd) rd.onclick=()=>speak(bar.querySelector('#gbText').textContent+' '+(bar.querySelector('#gbHint').textContent||''));
+    const au=bar.querySelector('#gbAuto'); if(au){ const set=()=>{ au.textContent=autoRead?'🔈 Auto-read: on':'🔈 Auto-read: off'; au.setAttribute('aria-pressed',autoRead); }; set(); au.onclick=()=>{ autoRead=!autoRead; store.set('guide-autoread',autoRead?'1':'0'); set(); if(autoRead) speak(bar.querySelector('#gbText').textContent); }; }
+  }
+  function mark(){ document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const s=steps[i]; if(!s||!s.target) return; const el=typeof s.target==='function'?s.target():document.querySelector(s.target); if(el){ el.classList.add('guide-target'); return el; } }
+  function dots(){ bar.querySelector('#gbDots').innerHTML=steps.map((_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join(''); }
+  function go(n){
+    clearInterval(poll); clearTimeout(hintT); i=n; const s=steps[i]; ensureBar(); dots();
+    if(s.enter) s.enter();
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.say; t.classList.remove('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=!!s.check; nb.textContent=i===steps.length-1&&!s.check?'Finish ✓':'Next ▶';
+    bar.querySelector('#gbHintBtn').hidden=!s.hint;
+    setTimeout(()=>{ if(!running||i!==n) return; const el=mark(); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+    if(autoRead) speak(s.say);
+    if(s.check){ poll=setInterval(()=>{ if(!document.querySelector('.guide-target')) mark(); try{ if(s.check()) win(); }catch(e){} },250); hintT=setTimeout(showHint, s.hintAfter||20000); }
+  }
+  function showHint(){ const s=steps[i]; if(!s||!s.hint) return; bar.querySelector('#gbHint').innerHTML=`<div class="gb-hint">💡 ${typeof s.hint==='function'?s.hint():s.hint}</div>`; if(autoRead) speak(bar.querySelector('#gbHint').textContent); }
+  function win(){
+    clearInterval(poll); clearTimeout(hintT); const s=steps[i];
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.done||'Great job!'; t.classList.add('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=false; nb.textContent=i===steps.length-1?'Finish ✓':'Next ▶'; nb.classList.remove('gb-next'); void nb.offsetWidth; nb.classList.add('gb-next'); nb.focus({preventScroll:true});
+    burst(); if(autoRead) speak(t.textContent);
+  }
+  function burst(){ const e=['⭐','✨','🎉','💫']; for(let k=0;k<10;k++){ const b=document.createElement('span'); b.className='burst'; b.textContent=e[k%4]; b.style.left=(window.innerWidth/2)+'px'; b.style.top=(window.innerHeight-190)+'px';
+    b.style.setProperty('--dx',(Math.random()*300-150)+'px'); b.style.setProperty('--dy',(-80-Math.random()*200)+'px'); b.style.setProperty('--r',(Math.random()*360)+'deg'); document.body.append(b); setTimeout(()=>b.remove(),1000);} }
+  function next(){ if(i+1<steps.length) go(i+1); else finish(false); }
+  function finish(skipped){ clearInterval(poll); clearTimeout(hintT); running=false; if(canSpeak) try{speechSynthesis.cancel();}catch(e){}
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    if(bar){ bar.remove(); bar=null; } document.body.classList.remove('guiding');
+    if(opts.key && !skipped) store.set(opts.key,'1'); if(opts.onDone) opts.onDone(skipped); }
+  return {
+    start(s,o={}){ steps=s; opts=o; running=true; document.body.classList.add('guiding'); go(0); },
+    stop(){ if(running) finish(true); },
+    seen(key){ return store.get(key)==='1'; },
+    speak, get running(){ return running; }
+  };
+})();
+// Wires the start box: "Start the lessons" / "Free play"
+function setupStart(key, lessons, afterLessons){
+  const box=$('startBox'), main=$('main');
+  const free=()=>{ box.hidden=true; main.hidden=false; };
+  $('lessonBtn').onclick=()=>{ box.hidden=true; main.hidden=false; Guide.start(lessons(), {key, onDone:(skipped)=>{ if(afterLessons) afterLessons(skipped); }}); };
+  $('freeBtn').onclick=free;
+  if(Guide.seen(key)){ $('lessonBtn').textContent='▶ Do the lessons again'; $('freeBtn').classList.remove('ghost'); $('freeBtn').textContent='▶ Free play'; }
+}
+
+// ---------- word lists (all checking happens right here in the browser) ----------
+const COMMON=`password 123456 12345678 123456789 1234567890 12345 1234 111111 000000 123123 654321 qwerty qwertyuiop abc123 iloveyou letmein monkey dragon football baseball basketball soccer princess sunshine welcome admin login master hello freedom whatever trustno1 1q2w3e4r passw0rd password1 password123 iloveyou1 starwars minecraft roblox fortnite pokemon superman batman shadow michael jordan ninja hunter cookie chocolate pizza 696969 121212 1qaz2wsx asdfgh asdfghjkl zxcvbnm loveyou bestfriend butterfly flower secret computer internet summer winter`.split(/\s+/);
+const NAMES=`max bella luna charlie buddy daisy coco lucy fluffy biscuit pepper oreo milo rocky bear lola zoe sam alex emma olivia noah liam jacob ava mia sophia ethan mason lily chloe jack leo maya eli owen nia diego grace ben marcus sofia tyler hannah jake kayla`.split(/\s+/);
+const WORDS=`apple banana cactus taco river purple orange yellow green blue silver rocket planet comet moon star cloud thunder pickle noodle waffle pancake muffin cookie pizza burger nacho tiger panda koala otter turtle shark whale dolphin eagle parrot penguin zebra giraffe monkey lizard dragon unicorn robot wizard pirate ninja castle bridge tower garden forest desert island canyon volcano glacier meadow ocean lake beach sunset rainbow lantern candle pillow blanket sock shoe hat jacket mitten scarf drum guitar piano violin trumpet flute basket bucket ladder hammer pencil crayon marker paper book chair table window door rocket camera bottle spoon fork kettle teapot button zipper magnet pebble boulder feather shell acorn maple willow cedar daisy tulip rose cherry lemon lime mango peach grape melon carrot potato tomato onion pepper bean popcorn pretzel cheese yogurt honey jelly toast bagel donut cupcake sprinkle bubble balloon kite yoyo puzzle marble domino giant tiny happy sleepy silly brave quiet loud fuzzy shiny sparkle frozen sunny windy stormy swift lucky clever jolly mighty gentle wobbly crunchy bouncy zippy spicy salty sweet sour north south east west summer winter autumn spring morning evening midnight thunder lightning snow frost breeze wave tide storm`.split(/\s+/);
+const WORDSET=new Set([...WORDS, ...NAMES, ...COMMON.filter(w=>/^[a-z]+$/.test(w)), 'love','hello','fluffy','flower','secret','summer','winter','school','friend','family','happy','dog','cat','game','gamer','player','cool','best','super','baby','angel','soccer','king','queen']);
+const KEYROWS=['qwertyuiop','asdfghjkl','zxcvbnm','1234567890','1qaz2wsx3edc','qazwsxedc'];
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
+const RATE=1e5; // guesses per second
+
+function charsetSize(ch){ if(/[0-9]/.test(ch)) return 10; if(/[a-z]/.test(ch)) return 26; if(/[A-Z]/.test(ch)) return 26; return 33; }
+function analyze(pw){
+  const parts=[]; if(!pw) return {guesses:0,parts};
+  const low=pw.toLowerCase(), un=[...low].map(c=>LEET[c]||c).join(''), un2=[...low].map(c=>c==='1'||c==='!'?'l':(LEET[c]||c)).join('');
+  if(COMMON.includes(low)||COMMON.includes(un)) return { guesses:COMMON.indexOf(COMMON.includes(low)?low:un)+1, parts:[{t:pw,kind:'common',label:'a super common password',g:1}] };
+  let i=0;
+  while(i<pw.length){
+    let best=null;
+    for(let L=Math.min(pw.length-i,20);L>=3 && !best;L--){
+      const sl=low.slice(i,i+L), raw=pw.slice(i,i+L); const su=WORDSET.has(un2.slice(i,i+L))?un2.slice(i,i+L):un.slice(i,i+L);
+      if(/^(19[5-9]\d|20[0-3]\d)$/.test(raw)) { best={L,kind:'year',label:'a year',g:100}; break; }
+      if(L>=4 && KEYROWS.some(r=>r.includes(sl)||[...r].reverse().join('').includes(sl))) { best={L,kind:'keys',label:'keys in a row, like qwerty',g:50*L}; break; }
+      if(WORDSET.has(sl)||WORDSET.has(su)){
+        let g = NAMES.includes(sl)||NAMES.includes(su) ? 1000 : 5000;
+        const label = NAMES.includes(sl)||NAMES.includes(su) ? 'a name' : 'a real word';
+        const caps=/[A-Z]/.test(raw); if(caps) g*= /^[A-Z][^A-Z]*$/.test(raw)?2:6;
+        const leet=sl!==su; if(leet) g*=4;
+        best={L,kind:'word',label:label+(leet?' (with 0 for o tricks)':'')+(caps?' (with a capital)':''),g}; break;
+      }
+      let seq=true; for(let k=1;k<L;k++){ const d=sl.charCodeAt(k)-sl.charCodeAt(k-1); if(Math.abs(d)!==1 || d!==sl.charCodeAt(1)-sl.charCodeAt(0)){ seq=false; break; } }
+      if(seq && /^[a-z0-9]+$/.test(sl)) { best={L,kind:'seq',label:'a pattern, like 123',g:20*L}; break; }
+      if(new Set(sl).size===1) { best={L,kind:'repeat',label:'the same key again and again',g:10*L}; break; }
+    }
+    if(best){ parts.push({t:pw.slice(i,i+best.L),kind:best.kind,label:best.label,g:best.g}); i+=best.L; }
+    else { const last=parts[parts.length-1];
+      if(last && last.kind==='random'){ last.t+=pw[i]; last.g*=charsetSize(pw[i]); }
+      else parts.push({t:pw[i],kind:'random',label:'random letters or symbols',g:charsetSize(pw[i])});
+      i++; }
+  }
+  let guesses=parts.reduce((a,p)=>a*p.g,1);
+  guesses*=Math.max(1,parts.length); // the computer also has to try different orders
+  return {guesses,parts};
+}
+function timeText(sec){
+  const n=(v,u)=>{ v=Math.max(1,Math.round(v)); return `${v.toLocaleString()} ${u}${v===1?'':'s'}`; };
+  if(sec<1) return 'Instantly';
+  if(sec<60) return n(sec,'second'); if(sec<3600) return n(sec/60,'minute'); if(sec<86400) return n(sec/3600,'hour');
+  if(sec<31536000) return n(sec/86400,'day');
+  const y=sec/31536000;
+  if(y<1000) return n(y,'year'); if(y<1e6) return `${Math.round(y/1e3).toLocaleString()} thousand years`;
+  if(y<1e9) return `${Math.round(y/1e6).toLocaleString()} million years`; if(y<1.4e10) return `${Math.round(y/1e9).toLocaleString()} billion years`;
+  return 'Longer than the universe has existed';
+}
+const LEVELS=[[60,'Very weak','#d63a3f',8],[86400,'Weak','#f0792b',28],[3.15e8,'Okay','#e0b100',55],[3.15e11,'Strong','#38a169',80],[Infinity,'Very strong','#1f8a5b',100]];
+function rate(pw){ const a=analyze(pw), sec=a.guesses/RATE; const lv=LEVELS.find(l=>sec<l[0]); return {...a,sec,lv}; }
+
+// ---------- test tab ----------
+const pw=$('pw');
+function updateTest(){
+  const v=pw.value, r=rate(v);
+  $('bar').style.width=v?r.lv[3]+'%':'0'; $('bar').style.background=r.lv[2];
+  if(!v){ $('result').innerHTML='<span class="muted">Type a practice password to test it.</span>'; $('found').hidden=true; return; }
+  $('result').innerHTML=`<b class="big" style="color:${r.lv[2]}">${r.lv[1]}</b><br>A hacker’s computer could guess it in: <b>${timeText(r.sec)}</b>`;
+  $('found').hidden=false;
+  $('parts').innerHTML=r.parts.map(p=>`<span class="part ${p.kind==='random'?'fine':'weak'}">${esc(p.t)}<small>${p.label}</small></span>`).join('');
+  const tips=[];
+  if(r.parts.some(p=>p.kind==='common')) tips.push('Lots of people use this password. Hackers try it first!');
+  if(r.parts.some(p=>p.kind==='word')) tips.push('Real words and names are easy to guess, even with a capital letter or a 0 instead of an o.');
+  if(r.parts.some(p=>p.kind==='year')) tips.push('Years, like the year you were born, are easy to guess.');
+  if(r.parts.some(p=>p.kind==='seq'||p.kind==='keys'||p.kind==='repeat')) tips.push('Patterns like 123, abc, or qwerty are guessed right away.');
+  if(v.length<12) tips.push(`It only has ${v.length} letters and symbols. Try for 12 or more, like 4 random words.`);
+  if(r.parts.length && r.parts.every(p=>p.kind==='word'||p.kind==='random') && r.parts.filter(p=>p.kind==='word').length>=4) tips.push('Lots of random words together. That’s a strong passphrase!');
+  if(!tips.length) tips.push('That looks hard to guess! Just make sure it isn’t about you, like your pet, team, or birthday.');
+  $('why').innerHTML=tips.map(t=>`<li>${esc(t)}</li>`).join('');
+}
+pw.addEventListener('input',updateTest);
+$('showBtn').onclick=()=>{ const s=pw.type==='password'; pw.type=s?'text':'password'; $('showBtn').textContent=s?'🙈 Hide':'👁 Show'; $('showBtn').setAttribute('aria-pressed',s); };
+['fluffy123','Fluffy123!','F1uffy!2013','ilovepizza','qwerty2024','soccer10','P@ssw0rd','purple-taco-river-42'].forEach(t=>{
+  const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ pw.value=t; pw.type='text'; $('showBtn').textContent='🙈 Hide'; updateTest(); }; $('tryList').append(b); });
+updateTest();
+
+// ---------- build tab ----------
+const R={pick:a=>a[Math.floor(Math.random()*a.length)], int:(a,b)=>a+Math.floor(Math.random()*(b-a+1))};
+const PHRASE=WORDS.filter(w=>w.length>=4&&w.length<=7);
+let words=[], rolls=0;
+function roll(){ rolls++; words=[]; while(words.length<4){ const w=R.pick(PHRASE); if(!words.includes(w)) words.push(w); } words.push(String(R.int(10,99))); drawPhrase(); }
+function drawPhrase(){
+  const caps=$('caps').checked, sep=$('sep').value;
+  const p=words.map(w=>caps&&/[a-z]/.test(w)?w[0].toUpperCase()+w.slice(1):w).join(sep);
+  $('phrase').textContent=p; const r=rate(p);
+  $('phraseResult').innerHTML=`<b style="color:${r.lv[2]}">${r.lv[1]}</b>. Time to guess it: <b>${timeText(r.sec)}</b>. And only ${words.length} things to remember.`;
+}
+$('rollBtn').onclick=roll; $('caps').onchange=drawPhrase; $('sep').onchange=drawPhrase; roll();
+
+// ---------- quiz tab ----------
+const PAIRS=[
+  ['fluffy123','purple-taco-river-42'],['P@ssw0rd!','silly-otter-drum-mango'],['Soccer2013','cloud.pickle.zebra.88'],['qwerty12345','tR9#vK'],
+  ['Pepper!!','pepper-lantern-kite-57'],['iloveyou2','m7Qz!x2Pd'],['Basketball','brave_noodle_glacier_31'],['abc123abc','Tiger-Moon-Waffle-64'],
+  ['Luna2012!','zx8Kq#mT4p'],['dragon99','sunset-acorn-violin-12'],['123456789a','wobbly-garden-comet-40'],['Mia2013','Mia-Waffle-Rocket-Sock']];
+let qOrder=[], qi=0, qRight=0, qTotal=0;
+function nextQ(){
+  if(!qOrder.length || qi>=qOrder.length){ qOrder=PAIRS.slice().sort(()=>Math.random()-.5); qi=0; }
+  const pair=qOrder[qi++].slice().sort(()=>Math.random()-.5);
+  $('qResult').innerHTML='';
+  $('vs').innerHTML=pair.map((p,i)=>`<button data-i="${i}">${esc(p)}</button>`).join('');
+  const rs=pair.map(rate); const win=rs[0].guesses>rs[1].guesses?0:1;
+  $('vs').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if($('vs').dataset.done==='1') return; $('vs').dataset.done='1';
+    const pick=+b.dataset.i; qTotal++; if(pick===win) qRight++;
+    $('vs').querySelectorAll('button').forEach((x,i)=>{ x.classList.add(i===win?'right':'wrong'); x.insertAdjacentHTML('beforeend',`<small>${rs[i].lv[1]}. Time to guess: ${timeText(rs[i].sec)}</small>`); });
+    const w=rs[win], l=rs[1-win];
+    const reason = l.parts.some(p=>p.kind!=='random') ? `The other one is built from things hackers guess first: ${[...new Set(l.parts.filter(p=>p.kind!=='random').map(p=>p.label))].join(', ')}.` : 'It’s shorter, so there are fewer combinations to try.';
+    $('qResult').innerHTML=`<p>${pick===win?'<span class="ok">Correct!</span>':'<span class="no">Not this time.</span>'} ${esc(reason)}</p><button class="btn" id="qNext">Next pair</button>`;
+    $('qScore').textContent=`${qRight} / ${qTotal}`; $('qNext').onclick=()=>{ $('vs').dataset.done='0'; nextQ(); };
+  });
+}
+nextQ();
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
+  ['test','build','quiz'].forEach(k=>$('tab-'+k).hidden=k!==t.dataset.tab);
+});
+
+// ---------- lessons ----------
+function showTab(k){ document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===k)); ['test','build','quiz'].forEach(t=>$('tab-'+t).hidden=t!==k); }
+setupStart('passwordlab-lessons', ()=>[
+  { enter:()=>{ showTab('test'); pw.value=''; updateTest(); },
+    say:'Hackers use computers to guess passwords. Let’s see how fast! Tap the pretend password <b>fluffy123</b>.',
+    target:'#tryList button', check:()=>pw.value==='fluffy123', done:'Only <b>1 second</b> to guess! That’s way too easy.' },
+  { say:'Why so fast? The computer knows lots of pet names, like <b>fluffy</b>, and patterns, like <b>123</b>. It tries those first!', target:'#found' },
+  { say:'Let’s make it stronger! Click the box and add more words to the end, like <b>fluffy-pickle-rocket</b>. Keep going until it says <b>Strong</b>.',
+    target:'#pw', check:()=>rate(pw.value).lv[3]>=80,
+    hint:'Add two or three more silly words, with dashes between them.', done:'Look how long it takes now! <b>Longer passwords are much stronger.</b>' },
+  { enter:()=>{ showTab('build'); rolls=0; },
+    say:'Here’s a trick: a <b>passphrase</b> is 4 random words. Tap <b>Roll new words</b> to make one.', target:'#rollBtn',
+    check:()=>rolls>0, done:'Easy to remember, super hard to guess!' },
+  { enter:()=>{ showTab('quiz'); qRight=0; qTotal=0; $('qScore').textContent='0 / 0'; $('vs').dataset.done='0'; nextQ(); },
+    say:'Quiz time! Tap the password that is <b>stronger</b>. Get <b>3</b> right to finish.', target:'#vs', check:()=>qRight>=3,
+    hint:'Longer is usually stronger. Names, real words, and 123 make a password weak. Press Next pair after each one.', hintAfter:30000,
+    done:'You know your stuff! 🧠' },
+  { say:'Remember these password rules:<br>1️⃣ Make it <b>long</b>.<br>2️⃣ No names, pets, or birthdays.<br>3️⃣ <b>Never share it</b>, except with a parent or teacher.' },
+]);
+
+</script>
+</body>
+</html>

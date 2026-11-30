@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flipbook Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎞️</text></svg>">
+<style>
+:root{
+  --paper:#f5f6fb; --panel:#ffffff; --panel2:#eef0f8; --ink:#1b2140; --soft:#565d7a; --line:#d9dcea;
+  --indigo:#4a4ddb; --sun:#ffc83d; --teal:#0b7a6e; --coral:#ff6b57; --good:#1f8a5b; --bad:#d63a3f; --accent:#4a4ddb;
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; } }
+:root[data-theme="dark"]{ --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:1.0625rem;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 64px}
+.back{display:inline-flex;gap:6px;color:var(--accent);font-weight:800;text-decoration:none;margin-bottom:14px}
+.back:hover{text-decoration:underline}
+h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.035em}
+h2{margin:0 0 8px;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+.sub{margin:10px 0 0;color:var(--soft);font-size:1.15rem;max-width:62ch}
+.hdr{padding-bottom:22px;border-bottom:2px solid var(--line);margin-bottom:26px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:20px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:var(--indigo);color:#fff;transition:transform .1s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#1b2140} .btn.teal{background:var(--teal)} .btn.coral{background:var(--coral);color:#1b2140}
+.btn.small{padding:7px 12px;font-size:.92rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-weight:800}
+.tab[aria-selected="true"]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.muted{color:var(--soft)}
+.ok{color:var(--good);font-weight:800} .no{color:var(--bad);font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.9rem;background:var(--panel2)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:44px;padding-top:18px;border-top:2px solid var(--line);color:var(--soft);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Pixel the guide ---------- */
+.startbox{display:flex;gap:18px;align-items:center;background:var(--panel);border:3px solid var(--indigo);border-radius:24px;padding:22px;margin-bottom:22px}
+.sb-av,.gb-av{flex:none;width:72px;height:72px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:2.6rem}
+.startbox p{margin:4px 0 14px;font-size:1.2rem}
+.startbox .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.big{font-size:1.25rem;padding:14px 26px}
+body.guiding{padding-bottom:210px}
+.guidebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.gb-card{max-width:820px;margin:0 auto;background:var(--panel);border:3px solid var(--indigo);border-radius:22px;box-shadow:0 10px 30px rgba(20,24,60,.25);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.gb-av{width:60px;height:60px;font-size:2.1rem}
+.gb-main{flex:1;min-width:0}
+.gb-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gb-dots{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
+.gb-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.gb-dots i.on{background:var(--indigo)} .gb-dots i.now{background:var(--sun);outline:2px solid var(--indigo)}
+.gb-skip{background:none;border:0;color:var(--soft);font-weight:700;font-size:.9rem;text-decoration:underline}
+.gb-text{font-size:clamp(1.1rem,3.4vw,1.3rem);font-weight:700;line-height:1.35}
+.gb-text.win{color:var(--good)}
+.gb-hint{margin-top:6px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:1rem}
+.gb-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gb-btns .btn{padding:9px 16px}
+.gb-next{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.guide-target{position:relative;z-index:5;outline:4px solid var(--sun)!important;outline-offset:4px;border-radius:12px;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{outline-color:#ffc83d}50%{outline-color:#ff6b57}}
+.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.8rem;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.learnmore{margin-top:10px}
+.learnmore summary{cursor:pointer;font-weight:800;color:var(--accent)}
+@media (max-width:560px){ .gb-av{width:44px;height:44px;font-size:1.5rem} .startbox{flex-direction:column;text-align:center} .startbox .row{justify-content:center} body.guiding{padding-bottom:240px} }
+@media (prefers-reduced-motion:reduce){ .guide-target{animation:none} .burst{display:none} }
+
+.guidebar.mini .gb-text,.guidebar.mini #gbHint,.guidebar.mini .gb-btns{display:none}
+.guidebar.mini .gb-av{width:36px;height:36px;font-size:1.3rem}
+.guidebar.mini .gb-card{max-width:420px;padding:8px 12px;align-items:center}
+body.guiding.guidemini{padding-bottom:80px}
+@media (max-width:560px){
+  .gb-card{padding:10px 12px;gap:10px}
+  .gb-text{font-size:1.02rem}
+  .gb-btns{margin-top:6px;gap:6px}
+  .gb-btns .btn{padding:6px 10px;font-size:.85rem}
+  body.guiding{padding-bottom:200px}
+}
+
+.fbwrap{max-width:820px;margin:0 auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:12px}
+.tgroup{display:flex;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:4px}
+.tgroup button{border:0;background:transparent;border-radius:10px;padding:8px 10px;font-weight:800;display:flex;align-items:center;justify-content:center;min-width:40px;min-height:40px}
+.tgroup button i{display:block;border-radius:50%;background:var(--ink)}
+.tgroup button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+.tgroup button[aria-pressed="true"] i{background:#fff}
+.colors{display:flex;flex-wrap:wrap;gap:5px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px;max-width:320px;justify-content:center}
+.colors button{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);padding:0}
+.colors button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--sun)}
+.stagebox{position:relative;width:min(100%,calc((100vh - 240px)*1.333),720px);margin:0 auto;aspect-ratio:4/3;background:#fff;border-radius:16px;border:3px solid var(--line);overflow:hidden}
+.stagebox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#onion{opacity:.25}
+#cv{touch-action:none;cursor:crosshair}
+.pagenum{position:absolute;right:10px;bottom:8px;background:rgba(27,33,64,.75);color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:2px 10px;pointer-events:none}
+.play{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin:14px 0}
+.spd{display:flex;align-items:center;gap:6px;font-size:1.3rem} .spd input{width:130px;accent-color:var(--indigo)}
+.framesp{padding:14px 16px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fhead h3{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.frames{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 4px}
+.frames button{flex:none;width:112px;border:3px solid var(--line);border-radius:10px;padding:0;background:#fff;position:relative;overflow:hidden}
+.frames button.on{border-color:var(--indigo);box-shadow:0 0 0 3px var(--sun)}
+.frames img{display:block;width:100%;aspect-ratio:4/3}
+.frames span{position:absolute;left:4px;top:3px;font-size:.75rem;font-weight:800;background:rgba(27,33,64,.75);color:#fff;border-radius:999px;padding:0 6px}
+body.guiding .stagebox{width:min(100%,calc((100vh - 420px)*1.333),720px);min-width:min(100%,300px)}
+body.guiding.guidemini .stagebox{width:min(100%,calc((100vh - 300px)*1.333),720px)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/">← All tools</a>
+<div class="hdr">
+  <h1>Flipbook Studio</h1>
+  <p class="sub">Draw a picture on each page, then flip through them fast to make it move!</p>
+</div>
+<div class="startbox" id="startBox"><div class="sb-av" aria-hidden="true">🤖</div><div>
+  <b style="font-size:1.4rem">Hi! I’m Pixel.</b>
+  <p>Cartoons are just lots of drawings shown really fast. Let’s make one together!</p>
+  <div class="row"><button class="btn big" id="lessonBtn">▶ Show me how</button><button class="btn ghost big" id="freeBtn">Start drawing</button></div></div></div>
+<div id="main" hidden>
+<div class="fbwrap">
+  <div class="toolbar">
+    <div class="tgroup" role="group" aria-label="Brush">
+      <button data-tool="pen" aria-pressed="true">✏️ Pen</button><button data-tool="erase" aria-pressed="false">🧽 Eraser</button>
+    </div>
+    <div class="tgroup" role="group" aria-label="Size">
+      <button data-size="4" aria-pressed="false" aria-label="Thin"><i style="width:6px;height:6px"></i></button><button data-size="10" aria-pressed="true" aria-label="Medium"><i style="width:12px;height:12px"></i></button><button data-size="22" aria-pressed="false" aria-label="Thick"><i style="width:20px;height:20px"></i></button>
+    </div>
+    <div class="colors" id="colors"></div>
+    <div class="tgroup"><button id="undo">↩️ Undo</button><button id="clearF">🗑️ Clear page</button></div>
+  </div>
+  <div class="stagebox" id="stagebox">
+    <canvas id="onion" width="480" height="360" aria-hidden="true"></canvas>
+    <canvas id="cv" width="480" height="360" aria-label="Drawing page"></canvas>
+    <div class="pagenum" id="pagenum">Page 1</div>
+  </div>
+  <div class="play">
+    <button class="btn big" id="playBtn">▶ Play</button>
+    <label class="spd">🐢 <input type="range" id="fps" min="2" max="12" value="6" aria-label="Speed"> 🐇</label>
+    <button class="btn ghost" id="onionBtn" aria-pressed="true">👻 Onion skin: on</button>
+    <button class="btn teal" id="gifBtn">💾 Save as GIF</button>
+  </div>
+  <div class="panel framesp">
+    <div class="fhead"><h3>Pages</h3><div class="row">
+      <button class="btn small" id="copyF">📄 Copy page</button><button class="btn ghost small" id="newF">➕ Blank page</button><button class="btn ghost small" id="delF">🗑️ Delete page</button></div></div>
+    <div class="frames" id="frames"></div>
+  </div>
+</div>
+</div>
+
+<footer>Mr. Sandlin's Technology Classroom</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),1600);}
+// ---------- Pixel the guide: step-by-step lessons ----------
+// Guide.start(steps, {key, onDone}). Each step: {say, target?, check?, enter?, hint?, done?}
+// If a step has check(), Pixel waits until it returns true. Otherwise a Next button shows.
+const Guide=(()=>{
+  const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
+  const canSpeak='speechSynthesis' in window;
+  let steps=[], i=0, poll=0, hintT=0, opts={}, running=false, autoRead=store.get('guide-autoread')==='1', bar=null;
+  function clean(t){ return t.replace(/<[^>]+>/g,'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').replace(/\s+/g,' ').trim(); }
+  function speak(t){ if(!canSpeak) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(clean(t)); u.rate=.95; speechSynthesis.speak(u); }catch(e){} }
+  function ensureBar(){
+    if(bar) return; bar=document.createElement('div'); bar.className='guidebar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Guide');
+    bar.innerHTML=`<div class="gb-card"><div class="gb-av" aria-hidden="true">🤖</div><div class="gb-main">
+      <div class="gb-top"><div class="gb-dots" id="gbDots"></div><button class="gb-skip" id="gbMin" aria-expanded="true">▾ Hide</button><button class="gb-skip" id="gbSkip">Skip lessons</button></div>
+      <div class="gb-text" id="gbText" aria-live="polite"></div><div id="gbHint"></div>
+      <div class="gb-btns">${canSpeak?'<button class="btn ghost small" id="gbRead">🔊 Read to me</button><button class="btn ghost small" id="gbAuto" aria-pressed="false"></button>':''}<button class="btn ghost small" id="gbHintBtn">💡 Help</button><button class="btn sun gb-next" id="gbNext" hidden>Next ▶</button></div>
+    </div></div>`;
+    document.body.append(bar);
+    bar.querySelector('#gbSkip').onclick=()=>finish(true);
+    const mn=bar.querySelector('#gbMin'); mn.onclick=()=>{ const m=bar.classList.toggle('mini'); document.body.classList.toggle('guidemini',m); mn.textContent=m?'▴ Show Pixel':'▾ Hide'; mn.setAttribute('aria-expanded',!m); };
+    bar.querySelector('#gbHintBtn').onclick=showHint;
+    bar.querySelector('#gbNext').onclick=next;
+    const rd=bar.querySelector('#gbRead'); if(rd) rd.onclick=()=>speak(bar.querySelector('#gbText').textContent+' '+(bar.querySelector('#gbHint').textContent||''));
+    const au=bar.querySelector('#gbAuto'); if(au){ const set=()=>{ au.textContent=autoRead?'🔈 Auto-read: on':'🔈 Auto-read: off'; au.setAttribute('aria-pressed',autoRead); }; set(); au.onclick=()=>{ autoRead=!autoRead; store.set('guide-autoread',autoRead?'1':'0'); set(); if(autoRead) speak(bar.querySelector('#gbText').textContent); }; }
+  }
+  function mark(){ document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const s=steps[i]; if(!s||!s.target) return; const el=typeof s.target==='function'?s.target():document.querySelector(s.target); if(el){ el.classList.add('guide-target'); return el; } }
+  function dots(){ bar.querySelector('#gbDots').innerHTML=steps.map((_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join(''); }
+  function go(n){
+    clearInterval(poll); clearTimeout(hintT); i=n; const s=steps[i]; ensureBar(); dots();
+    if(s.enter) s.enter();
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.say; t.classList.remove('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=!!s.check; nb.textContent=i===steps.length-1&&!s.check?'Finish ✓':'Next ▶';
+    bar.querySelector('#gbHintBtn').hidden=!s.hint;
+    setTimeout(()=>{ if(!running||i!==n) return; const el=mark(); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+    if(autoRead) speak(s.say);
+    if(s.check){ poll=setInterval(()=>{ if(!document.querySelector('.guide-target')) mark(); try{ if(s.check()) win(); }catch(e){} },250); hintT=setTimeout(showHint, s.hintAfter||20000); }
+  }
+  function showHint(){ const s=steps[i]; if(!s||!s.hint) return; bar.querySelector('#gbHint').innerHTML=`<div class="gb-hint">💡 ${typeof s.hint==='function'?s.hint():s.hint}</div>`; if(autoRead) speak(bar.querySelector('#gbHint').textContent); }
+  function win(){
+    clearInterval(poll); clearTimeout(hintT); const s=steps[i];
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.done||'Great job!'; t.classList.add('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=false; nb.textContent=i===steps.length-1?'Finish ✓':'Next ▶'; nb.classList.remove('gb-next'); void nb.offsetWidth; nb.classList.add('gb-next'); nb.focus({preventScroll:true});
+    burst(); if(autoRead) speak(t.textContent);
+  }
+  function burst(){ const e=['⭐','✨','🎉','💫']; for(let k=0;k<10;k++){ const b=document.createElement('span'); b.className='burst'; b.textContent=e[k%4]; b.style.left=(window.innerWidth/2)+'px'; b.style.top=(window.innerHeight-190)+'px';
+    b.style.setProperty('--dx',(Math.random()*300-150)+'px'); b.style.setProperty('--dy',(-80-Math.random()*200)+'px'); b.style.setProperty('--r',(Math.random()*360)+'deg'); document.body.append(b); setTimeout(()=>b.remove(),1000);} }
+  function next(){ if(i+1<steps.length) go(i+1); else finish(false); }
+  function finish(skipped){ clearInterval(poll); clearTimeout(hintT); running=false; if(canSpeak) try{speechSynthesis.cancel();}catch(e){}
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    if(bar){ bar.remove(); bar=null; } document.body.classList.remove('guiding');
+    if(opts.key && !skipped) store.set(opts.key,'1'); if(opts.onDone) opts.onDone(skipped); }
+  return {
+    start(s,o={}){ steps=s; opts=o; running=true; document.body.classList.add('guiding'); go(0); },
+    stop(){ if(running) finish(true); },
+    seen(key){ return store.get(key)==='1'; },
+    speak, get running(){ return running; }
+  };
+})();
+// Wires the start box: "Start the lessons" / "Free play"
+function setupStart(key, lessons, afterLessons){
+  const box=$('startBox'), main=$('main');
+  const free=()=>{ box.hidden=true; main.hidden=false; };
+  $('lessonBtn').onclick=()=>{ box.hidden=true; main.hidden=false; Guide.start(lessons(), {key, onDone:(skipped)=>{ if(afterLessons) afterLessons(skipped); }}); };
+  $('freeBtn').onclick=free;
+  if(Guide.seen(key)){ $('lessonBtn').textContent='▶ Do the lessons again'; $('freeBtn').classList.remove('ghost'); $('freeBtn').textContent='▶ Free play'; }
+}
+
+const W=480, H=360;
+const COLORS=['#1b2140','#e63946','#ff8c42','#ffc83d','#7bd389','#0b7a6e','#4cc9f0','#4a4ddb','#8a5bd0','#ff8fb1','#8a5a3c','#8a91a8'];
+const cv=$('cv'), ctx=cv.getContext('2d'), on=$('onion'), octx=on.getContext('2d');
+let frames=[], cur=0, tool='pen', size=10, color=COLORS[0], onion=true, playing=false, timer=0, undoS=[];
+const stats={strokes:[],copies:0,played:false,gif:false};
+const mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+
+function saveCur(){ const f=frames[cur].getContext('2d'); f.clearRect(0,0,W,H); f.drawImage(cv,0,0); }
+function show(i){ cur=i; ctx.clearRect(0,0,W,H); ctx.drawImage(frames[i],0,0); undoS=[]; drawOnion(); drawStrip(); $('pagenum').textContent=`Page ${i+1} of ${frames.length}`; }
+function drawOnion(){ octx.clearRect(0,0,W,H); if(onion && cur>0 && !playing) octx.drawImage(frames[cur-1],0,0); }
+function drawStrip(){
+  $('frames').innerHTML=frames.map((f,i)=>`<button class="${i===cur?'on':''}" data-i="${i}" aria-label="Page ${i+1}"><span>${i+1}</span><img alt="" src="${f.toDataURL()}"></button>`).join('');
+  $('frames').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(playing) stop(); saveCur(); show(+b.dataset.i); });
+  const sel=$('frames').querySelector('.on'); if(sel) sel.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+// ---------- drawing ----------
+let drawing=false, lx=0, ly=0;
+const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; };
+function stroke(x0,y0,x1,y1){ ctx.globalCompositeOperation=tool==='erase'?'destination-out':'source-over'; ctx.strokeStyle=color; ctx.lineWidth=tool==='erase'?size*2:size; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); ctx.globalCompositeOperation='source-over'; }
+cv.addEventListener('pointerdown',e=>{ if(playing) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); undoS.push(ctx.getImageData(0,0,W,H)); if(undoS.length>25) undoS.shift();
+  drawing=true; [lx,ly]=pos(e); stroke(lx,ly,lx+.01,ly+.01); });
+cv.addEventListener('pointermove',e=>{ if(!drawing) return; const [x,y]=pos(e); stroke(lx,ly,x,y); lx=x; ly=y; });
+const end=()=>{ if(!drawing) return; drawing=false; stats.strokes[cur]=(stats.strokes[cur]||0)+1; saveCur(); drawStrip(); persist(); };
+cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{ tool=b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{ size=+b.dataset.size; document.querySelectorAll('[data-size]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+$('colors').innerHTML=COLORS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c===color}"></button>`).join('');
+$('colors').querySelectorAll('button').forEach(b=>b.onclick=()=>{ color=b.dataset.c; tool='pen'; document.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tool==='pen')); $('colors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+$('undo').onclick=()=>{ if(!undoS.length){ toast('Nothing to undo'); return; } ctx.putImageData(undoS.pop(),0,0); saveCur(); drawStrip(); persist(); };
+$('clearF').onclick=()=>{ undoS.push(ctx.getImageData(0,0,W,H)); ctx.clearRect(0,0,W,H); saveCur(); drawStrip(); persist(); toast('Page cleared. Press Undo to bring it back.'); };
+
+// ---------- pages ----------
+const MAXF=40;
+$('copyF').onclick=()=>{ if(frames.length>=MAXF){ toast('That’s the most pages!'); return; } if(playing) stop(); saveCur(); const c=mk(); c.getContext('2d').drawImage(frames[cur],0,0); frames.splice(cur+1,0,c); stats.strokes.splice(cur+1,0,0); stats.copies++; show(cur+1); persist(); };
+$('newF').onclick=()=>{ if(frames.length>=MAXF){ toast('That’s the most pages!'); return; } if(playing) stop(); saveCur(); frames.splice(cur+1,0,mk()); stats.strokes.splice(cur+1,0,0); show(cur+1); persist(); };
+$('delF').onclick=()=>{ if(playing) stop(); if(frames.length===1){ ctx.clearRect(0,0,W,H); saveCur(); drawStrip(); persist(); return; }
+  if(!confirm(`Delete page ${cur+1}?`)) return; frames.splice(cur,1); stats.strokes.splice(cur,1); show(Math.min(cur,frames.length-1)); persist(); };
+
+// ---------- play ----------
+function play(){ saveCur(); playing=true; stats.played=true; $('playBtn').textContent='⏹ Stop'; drawOnion(); let i=0;
+  const step=()=>{ ctx.clearRect(0,0,W,H); ctx.drawImage(frames[i],0,0); $('pagenum').textContent=`Page ${i+1} of ${frames.length}`; i=(i+1)%frames.length; timer=setTimeout(step,1000/+$('fps').value); }; step(); }
+function stop(){ clearTimeout(timer); playing=false; $('playBtn').textContent='▶ Play'; show(cur); }
+$('playBtn').onclick=()=>playing?stop():play();
+$('onionBtn').onclick=()=>{ onion=!onion; $('onionBtn').setAttribute('aria-pressed',onion); $('onionBtn').textContent=`👻 Onion skin: ${onion?'on':'off'}`; drawOnion(); };
+
+// ---------- GIF maker (no outside services) ----------
+const GPAL=[[255,255,255],...COLORS.map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16))),[0,0,0],[192,198,212],[244,214,184]];
+function lzw(idx,min){
+  const clear=1<<min, eoi=clear+1; let size=min+1, next=eoi+1, dict=new Map(); const out=[]; let cur=0,nb=0;
+  const emit=c=>{ cur|=c<<nb; nb+=size; while(nb>=8){ out.push(cur&255); cur>>>=8; nb-=8; } };
+  emit(clear); let pre=idx[0];
+  for(let i=1;i<idx.length;i++){ const k=idx[i], key=(pre<<8)|k, v=dict.get(key);
+    if(v!==undefined){ pre=v; continue; }
+    emit(pre);
+    if(next===4096){ emit(clear); next=eoi+1; size=min+1; dict=new Map(); }
+    else { if(next>=(1<<size)) size++; dict.set(key,next++); }
+    pre=k; }
+  emit(pre); emit(eoi); if(nb>0) out.push(cur&255); return out;
+}
+function makeGIF(delayCs){
+  const b=[]; const w16=v=>b.push(v&255,(v>>8)&255); const s=t=>{ for(const ch of t) b.push(ch.charCodeAt(0)); };
+  s('GIF89a'); w16(W); w16(H); b.push(0xF3,0,0); GPAL.forEach(c=>b.push(...c));
+  b.push(0x21,0xFF,0x0B); s('NETSCAPE2.0'); b.push(3,1,0,0,0);
+  const tmp=mk(), t=tmp.getContext('2d'), cache=new Map();
+  for(const f of frames){
+    t.fillStyle='#fff'; t.fillRect(0,0,W,H); t.drawImage(f,0,0); const d=t.getImageData(0,0,W,H).data, idx=new Uint8Array(W*H);
+    for(let p=0,q=0;p<d.length;p+=4,q++){ const key=(d[p]<<16)|(d[p+1]<<8)|d[p+2]; let k=cache.get(key);
+      if(k===undefined){ let best=1e9; GPAL.forEach((c,j)=>{ const dd=(c[0]-d[p])**2+(c[1]-d[p+1])**2+(c[2]-d[p+2])**2; if(dd<best){ best=dd; k=j; } }); cache.set(key,k); }
+      idx[q]=k; }
+    b.push(0x21,0xF9,4,0x04); w16(delayCs); b.push(0,0);
+    b.push(0x2C); w16(0); w16(0); w16(W); w16(H); b.push(0);
+    b.push(4); const data=lzw(idx,4); for(let i=0;i<data.length;i+=255){ const ch=data.slice(i,i+255); b.push(ch.length,...ch); } b.push(0);
+  }
+  b.push(0x3B); return new Uint8Array(b);
+}
+$('gifBtn').onclick=()=>{ if(playing) stop(); saveCur(); toast('Making your GIF…');
+  setTimeout(()=>{ const bytes=makeGIF(Math.round(100/+$('fps').value)); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes],{type:'image/gif'})); a.download='my-flipbook.gif'; document.body.append(a); a.click(); a.remove(); stats.gif=true; toast('Saved! Check your Downloads folder.'); },30); };
+
+// ---------- save between visits ----------
+let pT=0; function persist(){ clearTimeout(pT); pT=setTimeout(()=>{ try{ localStorage.setItem('flipbook',JSON.stringify({fps:+$('fps').value,frames:frames.map(f=>f.toDataURL())})); }catch(e){} },400); }
+$('fps').oninput=persist;
+function restore(){ let s=null; try{ s=JSON.parse(localStorage.getItem('flipbook')); }catch(e){}
+  if(!s||!s.frames||!s.frames.length){ frames=[mk()]; stats.strokes=[0]; show(0); return; }
+  $('fps').value=s.fps||6; frames=s.frames.map(()=>mk()); stats.strokes=s.frames.map(()=>0); let n=0;
+  s.frames.forEach((u,i)=>{ const im=new Image(); im.onload=()=>{ frames[i].getContext('2d').drawImage(im,0,0); if(++n===s.frames.length) show(0); }; im.onerror=()=>{ if(++n===s.frames.length) show(0); }; im.src=u; });
+}
+restore();
+
+setupStart('flipbook-lessons', ()=>[
+  { enter:()=>{ if(playing) stop(); frames=[mk()]; stats.strokes=[0]; show(0); persist(); },
+    say:'Let’s make a bouncing ball! On page 1, draw a <b>ball</b> near the <b>top</b> of the page.', target:'#stagebox',
+    check:()=>(stats.strokes[0]||0)>=1, hint:'Hold the mouse button down and draw a circle.', done:'Great ball!' },
+  { enter:()=>{ stats.copies=0; },
+    say:'Now tap <b>📄 Copy page</b>. It makes page 2 with the same drawing.', target:'#copyF', check:()=>stats.copies>=1, done:'Page 2 is ready!' },
+  { say:'See the faint <b>ghost</b> drawing? That’s <b>onion skin</b>. It shows the last page. Use the <b>🧽 Eraser</b> to erase the ball, then draw it a little <b>lower</b>.',
+    target:'#stagebox', check:()=>(stats.strokes[1]||0)>=2, hint:'Tap 🧽 Eraser and rub out the ball. Then tap ✏️ Pen and draw a new ball a bit lower.', hintAfter:30000,
+    done:'Each page moves the ball a little. That’s the secret of animation!' },
+  { say:'Do it again! Tap <b>📄 Copy page</b>, erase, and draw the ball even lower, at the <b>bottom</b>.', target:'#copyF',
+    check:()=>frames.length>=3&&(stats.strokes[2]||0)>=2, hint:'Copy page, then erase and redraw the ball near the bottom.', hintAfter:40000, done:'Three pages! Let’s see it move.' },
+  { say:'Press <b>▶ Play</b> to flip through your pages!', target:'#playBtn', check:()=>stats.played, done:'It moves! 🎉 Use the 🐢 🐇 slider to change the speed.' },
+  { say:'Want the ball to bounce back up? Add more pages! When you’re done, tap <b>💾 Save as GIF</b> to keep your animation.', target:'#gifBtn' },
+]);
+
+</script>
+</body>
+</html>

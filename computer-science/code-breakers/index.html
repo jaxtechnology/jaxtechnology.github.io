@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code Breakers</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
+<style>
+:root{
+  --paper:#f5f6fb; --panel:#ffffff; --panel2:#eef0f8; --ink:#1b2140; --soft:#565d7a; --line:#d9dcea;
+  --indigo:#4a4ddb; --sun:#ffc83d; --teal:#0b7a6e; --coral:#ff6b57; --good:#1f8a5b; --bad:#d63a3f; --accent:#4a4ddb;
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; } }
+:root[data-theme="dark"]{ --paper:#12152b; --panel:#1b1f3b; --panel2:#242a4d; --ink:#f1f2fb; --soft:#aab0cc; --line:#343a5e; --accent:#ffc83d; --good:#4cc58f; --bad:#ff7b7f; color-scheme:dark; }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:1.0625rem;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 64px}
+.back{display:inline-flex;gap:6px;color:var(--accent);font-weight:800;text-decoration:none;margin-bottom:14px}
+.back:hover{text-decoration:underline}
+h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.035em}
+h2{margin:0 0 8px;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+.sub{margin:10px 0 0;color:var(--soft);font-size:1.15rem;max-width:62ch}
+.hdr{padding-bottom:22px;border-bottom:2px solid var(--line);margin-bottom:26px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:20px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:var(--indigo);color:#fff;transition:transform .1s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#1b2140} .btn.teal{background:var(--teal)} .btn.coral{background:var(--coral);color:#1b2140}
+.btn.small{padding:7px 12px;font-size:.92rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-weight:800}
+.tab[aria-selected="true"]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.muted{color:var(--soft)}
+.ok{color:var(--good);font-weight:800} .no{color:var(--bad);font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.9rem;background:var(--panel2)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:44px;padding-top:18px;border-top:2px solid var(--line);color:var(--soft);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Pixel the guide ---------- */
+.startbox{display:flex;gap:18px;align-items:center;background:var(--panel);border:3px solid var(--indigo);border-radius:24px;padding:22px;margin-bottom:22px}
+.sb-av,.gb-av{flex:none;width:72px;height:72px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:2.6rem}
+.startbox p{margin:4px 0 14px;font-size:1.2rem}
+.startbox .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.big{font-size:1.25rem;padding:14px 26px}
+body.guiding{padding-bottom:210px}
+.guidebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.gb-card{max-width:820px;margin:0 auto;background:var(--panel);border:3px solid var(--indigo);border-radius:22px;box-shadow:0 10px 30px rgba(20,24,60,.25);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.gb-av{width:60px;height:60px;font-size:2.1rem}
+.gb-main{flex:1;min-width:0}
+.gb-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gb-dots{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
+.gb-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.gb-dots i.on{background:var(--indigo)} .gb-dots i.now{background:var(--sun);outline:2px solid var(--indigo)}
+.gb-skip{background:none;border:0;color:var(--soft);font-weight:700;font-size:.9rem;text-decoration:underline}
+.gb-text{font-size:clamp(1.1rem,3.4vw,1.3rem);font-weight:700;line-height:1.35}
+.gb-text.win{color:var(--good)}
+.gb-hint{margin-top:6px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:1rem}
+.gb-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gb-btns .btn{padding:9px 16px}
+.gb-next{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.guide-target{position:relative;z-index:5;outline:4px solid var(--sun)!important;outline-offset:4px;border-radius:12px;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{outline-color:#ffc83d}50%{outline-color:#ff6b57}}
+.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.8rem;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.learnmore{margin-top:10px}
+.learnmore summary{cursor:pointer;font-weight:800;color:var(--accent)}
+@media (max-width:560px){ .gb-av{width:44px;height:44px;font-size:1.5rem} .startbox{flex-direction:column;text-align:center} .startbox .row{justify-content:center} body.guiding{padding-bottom:240px} }
+@media (prefers-reduced-motion:reduce){ .guide-target{animation:none} .burst{display:none} }
+
+.guidebar.mini .gb-text,.guidebar.mini #gbHint,.guidebar.mini .gb-btns{display:none}
+.guidebar.mini .gb-av{width:36px;height:36px;font-size:1.3rem}
+.guidebar.mini .gb-card{max-width:420px;padding:8px 12px;align-items:center}
+body.guiding.guidemini{padding-bottom:80px}
+@media (max-width:560px){
+  .gb-card{padding:10px 12px;gap:10px}
+  .gb-text{font-size:1.02rem}
+  .gb-btns{margin-top:6px;gap:6px}
+  .gb-btns .btn{padding:6px 10px;font-size:.85rem}
+  body.guiding{padding-bottom:200px}
+}
+
+.wheelpanel{display:grid;grid-template-columns:minmax(260px,400px) 1fr;gap:24px;align-items:center}
+.wheelbox{max-width:400px;width:100%;margin:0 auto}
+#wheel{width:100%;height:auto;display:block}
+#wheel .outer text{fill:var(--ink);font-weight:800;font-size:17px;font-family:var(--font)}
+#wheel .inner{transition:transform .35s ease}
+#wheel .inner text{fill:#fff;font-weight:800;font-size:15px;font-family:var(--font)}
+#wheel .hl{fill:var(--sun)}
+.shiftctl{display:flex;align-items:center;gap:12px;margin:14px 0}
+.shiftnum{font-size:1.2rem;min-width:90px;text-align:center}
+.shiftnum b{font-size:1.6rem}
+.lbl{font-weight:800;display:block;margin:10px 0 6px}
+.txt{width:100%;font-family:var(--mono);font-size:1.15rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);text-transform:uppercase;resize:vertical}
+.out{margin-top:10px;font-size:1.1rem} .out b{font-family:var(--mono);letter-spacing:.08em}
+.codebox{font-family:var(--mono);font-size:1.3rem;letter-spacing:.06em;background:var(--panel2);border-radius:12px;padding:14px;min-height:3em;word-break:break-word;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.levels{display:flex;gap:8px;flex-wrap:wrap}
+.levels button{border:2px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 14px;font-weight:800}
+.levels button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.from{color:var(--soft);font-weight:800;margin-bottom:4px}
+.cipher{font-family:var(--mono);font-size:clamp(1.2rem,4vw,1.7rem);font-weight:700;letter-spacing:.1em;background:#1b2140;color:#9ff2c5;border-radius:14px;padding:18px;margin:6px 0 14px;word-break:break-word}
+.tryrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.tryrow input[type=range]{flex:1;min-width:180px;accent-color:var(--indigo)}
+.preview{font-family:var(--mono);font-size:1.1rem;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:12px;letter-spacing:.06em}
+.freq{display:flex;gap:2px;align-items:flex-end;height:120px;margin:8px 0 4px;overflow-x:auto}
+.freq div{flex:1;min-width:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.7rem;font-family:var(--mono)}
+.freq span{display:block;width:100%;background:var(--indigo);border-radius:3px 3px 0 0}
+.freq div.top span{background:var(--coral)}
+.answer{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.answer input{flex:1;min-width:200px}
+.fb{margin-top:12px;min-height:1.5em}
+.hintbox{background:var(--panel2);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin-top:12px}
+@media (max-width:720px){.wheelpanel{grid-template-columns:1fr}}
+
+.strip{overflow-x:auto;margin:10px 0 14px;border-radius:12px;border:2px solid var(--line)}
+.strip table{border-collapse:collapse;font-family:var(--mono);font-weight:800;text-align:center;min-width:100%}
+.strip th{font-family:var(--font);font-size:.8rem;text-align:left;padding:4px 8px;white-space:nowrap;color:var(--soft);background:var(--panel2)}
+.strip td{padding:5px 0;min-width:26px;border-left:1px solid var(--line)}
+.strip tr:first-child td{background:#1b2140;color:#9ff2c5}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tile .cl{font-family:var(--mono);font-size:1.5rem;font-weight:800;background:#1b2140;color:#9ff2c5;border-radius:10px;width:46px;height:50px;display:grid;place-items:center}
+.tile input{width:46px;height:50px;text-align:center;font-family:var(--mono);font-size:1.5rem;font-weight:800;border-radius:10px;border:3px solid var(--line);background:var(--panel);text-transform:uppercase;padding:0}
+.tile input.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--panel))}
+.tile input.bad{border-color:var(--bad)}
+.tile.space{width:16px}
+
+.strip td.lit{background:var(--sun)!important;color:#1b2140!important;outline:2px solid #c99a10}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/computer-science/">← Computer Science</a>
+<div class="hdr">
+  <h1>Code Breakers</h1>
+  <p class="sub">Send and crack secret messages with a code that’s over 2,000 years old!</p>
+</div>
+<div class="startbox" id="startBox"><div class="sb-av" aria-hidden="true">🤖</div><div>
+  <b style="font-size:1.4rem">Hi! I’m Pixel.</b>
+  <p>Want to learn how to write in secret code? I’ll show you how, step by step.</p>
+  <div class="row"><button class="btn big" id="lessonBtn">▶ Start the lessons</button><button class="btn ghost big" id="freeBtn">Free play</button></div></div></div>
+<div id="main" hidden>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-tab="wheel">🎡 Cipher wheel</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="puzzles">🧩 Crack the code</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="send">✉️ Send a secret</button>
+</div>
+
+<section id="tab-wheel">
+  <div class="panel wheelpanel">
+    <div class="wheelbox"><svg id="wheel" viewBox="-200 -200 400 400" role="img" aria-label="Cipher wheel"></svg></div>
+    <div>
+      <h2>How it works</h2>
+      <p>Every letter moves forward in the alphabet by the same number of steps. That number is called the <b>shift</b>.</p>
+      <p>With a shift of 3: <b>A → D</b>, <b>B → E</b>, <b>C → F</b>.</p>
+      <p><b>Outside ring</b> = normal letter. <b>Inside ring</b> = secret letter.</p>
+      <div class="shiftctl"><button class="btn ghost" id="minus" aria-label="Shift down">◀</button>
+        <div class="shiftnum">Shift <b id="shiftVal">3</b></div>
+        <button class="btn ghost" id="plus" aria-label="Shift up">▶</button></div>
+      <label class="lbl" for="wheelIn">Try it: type a word</label>
+      <input id="wheelIn" class="txt" value="HELLO" maxlength="40" autocomplete="off">
+      <div class="out">Secret: <b id="wheelOut"></b></div>
+    </div>
+  </div>
+  <div class="panel"><h2>A little history</h2><p>Julius Caesar used this code more than 2,000 years ago to send secret messages to his army.</p><details class="learnmore"><summary>Learn more</summary><p>It’s easy to crack, because there are only 25 possible shifts. A code breaker can just try them all! Today, websites use codes built on math so hard that even the fastest computers can’t try every possibility.</p></details></div>
+</section>
+
+<section id="tab-puzzles" hidden>
+  <div class="panel">
+    <div class="phead"><div class="levels" id="levels"></div><span class="pill" id="pScore">0 cracked</span></div>
+    <div id="puzzle"></div>
+  </div>
+</section>
+
+<section id="tab-send" hidden>
+  <div class="panel">
+    <h2>Send a secret message</h2>
+    <p class="muted">Write a message, pick a shift, and share the secret version with a friend. Tell them the shift some other way!</p>
+    <label class="lbl" for="sendIn">Your message</label>
+    <textarea id="sendIn" class="txt" rows="3" maxlength="200">Meet me by the slide at recess</textarea>
+    <div class="shiftctl"><button class="btn ghost" id="sMinus" aria-label="Shift down">◀</button><div class="shiftnum">Shift <b id="sShift">5</b></div><button class="btn ghost" id="sPlus" aria-label="Shift up">▶</button></div>
+    <label class="lbl">Secret version</label>
+    <div class="codebox" id="sendOut"></div>
+    <div class="row"><button class="btn teal" id="copyBtn">📋 Copy secret message</button><button class="btn ghost" id="flipBtn">🔁 Decode instead</button></div>
+  </div>
+</section>
+</div>
+
+<footer>Mr. Sandlin's Technology Classroom</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),1600);}
+// ---------- Pixel the guide: step-by-step lessons ----------
+// Guide.start(steps, {key, onDone}). Each step: {say, target?, check?, enter?, hint?, done?}
+// If a step has check(), Pixel waits until it returns true. Otherwise a Next button shows.
+const Guide=(()=>{
+  const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
+  const canSpeak='speechSynthesis' in window;
+  let steps=[], i=0, poll=0, hintT=0, opts={}, running=false, autoRead=store.get('guide-autoread')==='1', bar=null;
+  function clean(t){ return t.replace(/<[^>]+>/g,'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').replace(/\s+/g,' ').trim(); }
+  function speak(t){ if(!canSpeak) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(clean(t)); u.rate=.95; speechSynthesis.speak(u); }catch(e){} }
+  function ensureBar(){
+    if(bar) return; bar=document.createElement('div'); bar.className='guidebar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Guide');
+    bar.innerHTML=`<div class="gb-card"><div class="gb-av" aria-hidden="true">🤖</div><div class="gb-main">
+      <div class="gb-top"><div class="gb-dots" id="gbDots"></div><button class="gb-skip" id="gbMin" aria-expanded="true">▾ Hide</button><button class="gb-skip" id="gbSkip">Skip lessons</button></div>
+      <div class="gb-text" id="gbText" aria-live="polite"></div><div id="gbHint"></div>
+      <div class="gb-btns">${canSpeak?'<button class="btn ghost small" id="gbRead">🔊 Read to me</button><button class="btn ghost small" id="gbAuto" aria-pressed="false"></button>':''}<button class="btn ghost small" id="gbHintBtn">💡 Help</button><button class="btn sun gb-next" id="gbNext" hidden>Next ▶</button></div>
+    </div></div>`;
+    document.body.append(bar);
+    bar.querySelector('#gbSkip').onclick=()=>finish(true);
+    const mn=bar.querySelector('#gbMin'); mn.onclick=()=>{ const m=bar.classList.toggle('mini'); document.body.classList.toggle('guidemini',m); mn.textContent=m?'▴ Show Pixel':'▾ Hide'; mn.setAttribute('aria-expanded',!m); };
+    bar.querySelector('#gbHintBtn').onclick=showHint;
+    bar.querySelector('#gbNext').onclick=next;
+    const rd=bar.querySelector('#gbRead'); if(rd) rd.onclick=()=>speak(bar.querySelector('#gbText').textContent+' '+(bar.querySelector('#gbHint').textContent||''));
+    const au=bar.querySelector('#gbAuto'); if(au){ const set=()=>{ au.textContent=autoRead?'🔈 Auto-read: on':'🔈 Auto-read: off'; au.setAttribute('aria-pressed',autoRead); }; set(); au.onclick=()=>{ autoRead=!autoRead; store.set('guide-autoread',autoRead?'1':'0'); set(); if(autoRead) speak(bar.querySelector('#gbText').textContent); }; }
+  }
+  function mark(){ document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const s=steps[i]; if(!s||!s.target) return; const el=typeof s.target==='function'?s.target():document.querySelector(s.target); if(el){ el.classList.add('guide-target'); return el; } }
+  function dots(){ bar.querySelector('#gbDots').innerHTML=steps.map((_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join(''); }
+  function go(n){
+    clearInterval(poll); clearTimeout(hintT); i=n; const s=steps[i]; ensureBar(); dots();
+    if(s.enter) s.enter();
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.say; t.classList.remove('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=!!s.check; nb.textContent=i===steps.length-1&&!s.check?'Finish ✓':'Next ▶';
+    bar.querySelector('#gbHintBtn').hidden=!s.hint;
+    setTimeout(()=>{ if(!running||i!==n) return; const el=mark(); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+    if(autoRead) speak(s.say);
+    if(s.check){ poll=setInterval(()=>{ if(!document.querySelector('.guide-target')) mark(); try{ if(s.check()) win(); }catch(e){} },250); hintT=setTimeout(showHint, s.hintAfter||20000); }
+  }
+  function showHint(){ const s=steps[i]; if(!s||!s.hint) return; bar.querySelector('#gbHint').innerHTML=`<div class="gb-hint">💡 ${typeof s.hint==='function'?s.hint():s.hint}</div>`; if(autoRead) speak(bar.querySelector('#gbHint').textContent); }
+  function win(){
+    clearInterval(poll); clearTimeout(hintT); const s=steps[i];
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    const t=bar.querySelector('#gbText'); t.innerHTML=s.done||'Great job!'; t.classList.add('win'); bar.querySelector('#gbHint').innerHTML='';
+    const nb=bar.querySelector('#gbNext'); nb.hidden=false; nb.textContent=i===steps.length-1?'Finish ✓':'Next ▶'; nb.classList.remove('gb-next'); void nb.offsetWidth; nb.classList.add('gb-next'); nb.focus({preventScroll:true});
+    burst(); if(autoRead) speak(t.textContent);
+  }
+  function burst(){ const e=['⭐','✨','🎉','💫']; for(let k=0;k<10;k++){ const b=document.createElement('span'); b.className='burst'; b.textContent=e[k%4]; b.style.left=(window.innerWidth/2)+'px'; b.style.top=(window.innerHeight-190)+'px';
+    b.style.setProperty('--dx',(Math.random()*300-150)+'px'); b.style.setProperty('--dy',(-80-Math.random()*200)+'px'); b.style.setProperty('--r',(Math.random()*360)+'deg'); document.body.append(b); setTimeout(()=>b.remove(),1000);} }
+  function next(){ if(i+1<steps.length) go(i+1); else finish(false); }
+  function finish(skipped){ clearInterval(poll); clearTimeout(hintT); running=false; if(canSpeak) try{speechSynthesis.cancel();}catch(e){}
+    document.querySelectorAll('.guide-target').forEach(e=>e.classList.remove('guide-target'));
+    if(bar){ bar.remove(); bar=null; } document.body.classList.remove('guiding');
+    if(opts.key && !skipped) store.set(opts.key,'1'); if(opts.onDone) opts.onDone(skipped); }
+  return {
+    start(s,o={}){ steps=s; opts=o; running=true; document.body.classList.add('guiding'); go(0); },
+    stop(){ if(running) finish(true); },
+    seen(key){ return store.get(key)==='1'; },
+    speak, get running(){ return running; }
+  };
+})();
+// Wires the start box: "Start the lessons" / "Free play"
+function setupStart(key, lessons, afterLessons){
+  const box=$('startBox'), main=$('main');
+  const free=()=>{ box.hidden=true; main.hidden=false; };
+  $('lessonBtn').onclick=()=>{ box.hidden=true; main.hidden=false; Guide.start(lessons(), {key, onDone:(skipped)=>{ if(afterLessons) afterLessons(skipped); }}); };
+  $('freeBtn').onclick=free;
+  if(Guide.seen(key)){ $('lessonBtn').textContent='▶ Do the lessons again'; $('freeBtn').classList.remove('ghost'); $('freeBtn').textContent='▶ Free play'; }
+}
+
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const shiftText=(t,s)=>t.toUpperCase().replace(/[A-Z]/g,c=>A[(A.indexOf(c)+s+26*10)%26]);
+const lettersOnly=t=>t.toUpperCase().replace(/[^A-Z]/g,'');
+const R={pick:a=>a[Math.floor(Math.random()*a.length)], int:(a,b)=>a+Math.floor(Math.random()*(b-a+1))};
+
+// ---------- wheel ----------
+let shift=3;
+function drawWheel(){
+  const svg=$('wheel'); let o='<circle r="196" fill="var(--panel2)" stroke="var(--line)" stroke-width="3"/><g class="outer">';
+  for(let i=0;i<26;i++){ const a=(i*360/26-90)*Math.PI/180; o+=`<text x="${(170*Math.cos(a)).toFixed(1)}" y="${(170*Math.sin(a)).toFixed(1)}" text-anchor="middle" dominant-baseline="central">${A[i]}</text>`; }
+  o+='</g><g class="inner" id="inner"><circle r="148" fill="#4a4ddb"/>';
+  for(let i=0;i<26;i++){ const a=(i*360/26-90)*Math.PI/180; o+=`<text x="${(128*Math.cos(a)).toFixed(1)}" y="${(128*Math.sin(a)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${(i*360/26).toFixed(1)} ${(128*Math.cos(a)).toFixed(1)} ${(128*Math.sin(a)).toFixed(1)})">${A[i]}</text>`; }
+  o+='<circle r="100" fill="#3b3ec0"/></g><rect x="-17" y="-192" width="34" height="88" rx="17" fill="#ffc83d" opacity=".45"/><circle r="56" fill="var(--panel)"/><text text-anchor="middle" dominant-baseline="central" y="-8" style="font-size:14px;fill:var(--soft);font-weight:800">SHIFT</text><text id="wheelShift" text-anchor="middle" dominant-baseline="central" y="16" style="font-size:30px;fill:var(--ink);font-weight:800">3</text>';
+  svg.innerHTML=o; updateWheel();
+}
+function updateWheel(){
+  $('inner').style.transform=`rotate(${-shift*360/26}deg)`;
+  $('shiftVal').textContent=shift; $('wheelShift').textContent=shift;
+  $('wheelOut').textContent=shiftText($('wheelIn').value,shift);
+}
+$('minus').onclick=()=>{ shift=(shift+25)%26; updateWheel(); };
+$('plus').onclick=()=>{ shift=(shift+1)%26; updateWheel(); };
+$('wheelIn').oninput=updateWheel;
+drawWheel();
+
+// ---------- puzzles ----------
+const WORDS=['CAT','DOG','PIZZA','ROBOT','TACO','MOON','FROG','GOOD','SNOW','PARTY','CANDY','TIGER','GHOST','HEART','PLANT','RAINBOW','SCHOOL','RECESS','COOKIE','DRAGON','SUNNY','PUPPY','ROCKET','JUICE','MAGIC','LEMON','PANDA','STAR','BOOK','SPORTS'];
+const MSGS={
+  holiday:[['A friend in costume','MEET ME AT THE PUMPKIN PATCH'],['The turkey','SAVE ME SOME PIE'],['A snowman','SNOW DAY MEANS HOT COCOA'],
+    ['A shamrock','THE GOLD IS AT THE RAINBOW'],['A bunny','THE BASKET IS BEHIND THE TREE'],['A valentine','YOU ARE A GREAT FRIEND'],
+    ['A firework','THE PARADE STARTS AT THE PARK'],['A reindeer','LOOK UNDER THE COUCH'],['A pumpkin','THE CANDY IS IN THE BLUE BOWL']],
+  school:[['The librarian','THE TREASURE IS UNDER THE BEANBAG'],['Your teacher','EXTRA RECESS ON FRIDAY'],['The coach','PRACTICE IS IN THE GYM'],
+    ['A classmate','THE PASSWORD IS PURPLE TACO'],['The principal','PIZZA PARTY FOR THE BEST CLASS'],['Mission control','THE ROCKET LAUNCHES AT DAWN']],
+  long:[['A secret agent','THE PACKAGE IS SAFE. MEET THE TEAM BEHIND THE LIBRARY AFTER SCHOOL AND BRING THE MAP.'],
+    ['A pirate','THE TREASURE CHEST IS BURIED THREE STEPS EAST OF THE OLD TREE. DIG CAREFULLY AND KEEP THE SECRET.'],
+    ['A detective','THE MISSING CUPCAKES WERE EATEN BY THE TEACHERS. THE EVIDENCE IS IN THE BREAK ROOM.'],
+    ['An explorer','WE REACHED THE TOP OF THE MOUNTAIN. THE VIEW IS AMAZING AND THE WEATHER IS PERFECT TODAY.']]
+};
+const SENT=()=>[...MSGS.holiday,...MSGS.school];
+const LEVELS=[
+  {id:1,label:'1. Secret word',  pool:()=>WORDS.map(w=>['A secret friend',w]), known:true,  tiles:true},
+  {id:2,label:'2. Mystery word', pool:()=>WORDS.map(w=>['A secret friend',w]), known:false, tiles:true},
+  {id:3,label:'3. Secret message', pool:SENT, known:true},
+  {id:4,label:'4. Mystery message', pool:SENT, known:false},
+  {id:5,label:'5. Letter detective', pool:()=>MSGS.long, known:false, freq:true},
+];
+let level=1, cracked=0, cur=null, recent=[], solved=false, forced=null;
+function newPuzzle(){
+  const L=LEVELS[level-1]; let m, sh;
+  if(forced){ m=['A secret friend',forced.word]; sh=forced.shift; forced=null; }
+  else { const pool=L.pool().filter(x=>!recent.includes(x[1])); m=R.pick(pool.length?pool:L.pool()); sh=R.int(1,L.tiles?9:25); }
+  recent.push(m[1]); if(recent.length>8) recent.shift();
+  cur={from:m[0],plain:m[1],shift:sh}; cur.cipher=shiftText(cur.plain,cur.shift); cur.hints=0; solved=false; drawPuzzle();
+}
+function stripHTML(s){ return `<div class="strip"><table><tr><th>Secret letter</th>${[...A].map(c=>`<td>${shiftText(c,s)}</td>`).join('')}</tr><tr><th>Real letter</th>${[...A].map(c=>`<td>${c}</td>`).join('')}</tr></table></div>`; }
+function drawPuzzle(){
+  const L=LEVELS[level-1];
+  $('levels').innerHTML=LEVELS.map(l=>`<button data-l="${l.id}" aria-pressed="${l.id===level}">${l.label}</button>`).join('');
+  $('levels').querySelectorAll('button').forEach(b=>b.onclick=()=>{ level=+b.dataset.l; newPuzzle(); });
+  let tools='';
+  if(L.known) tools=`<p>The shift is <b>${cur.shift}</b>. Find each secret letter in the top row of the helper. The real letter is right under it.</p>${stripHTML(cur.shift)}`;
+  else tools=`<p>${L.freq?'This one is long. Be a detective! <b>E</b> is the most used letter in English. The tallest bar is probably E.':'Nobody told you the shift! Move the slider until the secret turns into a real word.'}</p>
+    ${L.freq?freqHTML(cur.cipher):''}
+    <div class="tryrow"><label for="trySlider"><b>Shift:</b></label><input type="range" id="trySlider" min="0" max="25" value="0"><b id="tryVal">0</b></div>
+    <div class="preview" id="tryPreview">${esc(cur.cipher)}</div><div id="stripBox">${L.tiles?stripHTML(0):''}</div>`;
+  const answer = L.tiles
+    ? `<label class="lbl">Type the real letter under each secret letter</label><div class="tiles" id="tiles">${[...cur.cipher].map((c,k)=>`<div class="tile"><div class="cl">${c}</div><input maxlength="1" data-k="${k}" aria-label="Letter ${k+1}" autocomplete="off"></div>`).join('')}</div>`
+    : `<label class="lbl" for="ans">Type the real message</label><div class="answer"><input id="ans" class="txt" autocomplete="off"><button class="btn" id="checkBtn">Check</button></div>`;
+  $('puzzle').innerHTML=`<div class="from">📨 From: ${esc(cur.from)}</div><div class="cipher">${esc(cur.cipher)}</div>${tools}${answer}
+    <button class="btn ghost small" id="hintBtn" style="margin-top:8px">💡 Hint</button><div id="hintBox"></div><div class="fb" id="fb" aria-live="polite"></div>`;
+  const sl=$('trySlider'); if(sl) sl.oninput=()=>{ $('tryVal').textContent=sl.value; $('tryPreview').textContent=shiftText(cur.cipher,-sl.value); if(L.tiles){ $('stripBox').innerHTML=stripHTML(+sl.value); const f=document.activeElement; if(f&&f.dataset&&f.dataset.k!==undefined) lightCol(cur.cipher[+f.dataset.k]); } };
+  if(L.tiles){ const ins=[...$('tiles').querySelectorAll('input')];
+    ins.forEach((inp,k)=>{ inp.oninput=()=>{ inp.value=inp.value.toUpperCase().replace(/[^A-Z]/g,'');
+        inp.classList.toggle('good',inp.value===cur.plain[k]); inp.classList.toggle('bad',!!inp.value&&inp.value!==cur.plain[k]);
+        if(inp.value&&ins[k+1]) ins[k+1].focus();
+        if(ins.every((x,n)=>x.value===cur.plain[n])) win(); };
+      inp.onkeydown=e=>{ if(e.key==='Backspace'&&!inp.value&&ins[k-1]) ins[k-1].focus(); };
+      inp.onfocus=()=>lightCol(cur.cipher[k]); }); }
+  else { $('checkBtn').onclick=check; $('ans').onkeydown=e=>{ if(e.key==='Enter') check(); }; }
+  $('hintBtn').onclick=hint;
+}
+// light up the helper column for the secret letter a student is working on
+function lightCol(ch){ document.querySelectorAll('.strip td.lit').forEach(td=>td.classList.remove('lit'));
+  const rows=document.querySelectorAll('.strip tr'); if(rows.length<2) return; const top=[...rows[0].querySelectorAll('td')];
+  const k=top.findIndex(td=>td.textContent===ch); if(k<0) return; top[k].classList.add('lit'); rows[1].querySelectorAll('td')[k].classList.add('lit');
+  top[k].scrollIntoView({block:'nearest',inline:'center'}); }
+function freqHTML(t){
+  const c={}; for(const ch of lettersOnly(t)) c[ch]=(c[ch]||0)+1; const max=Math.max(...Object.values(c));
+  return `<div class="freq" aria-label="Letter counts">${[...A].map(ch=>`<div class="${c[ch]===max?'top':''}"><span style="height:${((c[ch]||0)/max*90).toFixed(0)}px"></span>${ch}</div>`).join('')}</div><p class="muted" style="margin:0">The tallest bar (orange) is the letter used most in the secret message.</p>`;
+}
+function hint(){
+  const L=LEVELS[level-1]; cur.hints++; let h;
+  if(cur.hints===1) h = L.known ? `Find ${cur.cipher[0]} in the top row of the helper. Under it is ${cur.plain[0]}.` : L.freq ? 'Find how many steps it is from E to the orange letter. That’s the shift.' : 'Slide slowly and watch the green letters. Stop when you see a real word.';
+  else if(cur.hints===2) h = `The shift is ${cur.shift}.${L.known?'':' Move the slider to '+cur.shift+'.'}`;
+  else h = `The first word is ${cur.plain.split(' ')[0]}.`;
+  $('hintBox').innerHTML=`<div class="hintbox">${esc(h)}</div>`;
+}
+function win(){
+  if(solved) return; solved=true; cracked++; $('pScore').textContent=`${cracked} cracked`;
+  $('fb').innerHTML=`<span class="ok">🔓 You cracked it!</span> The shift was ${cur.shift}. The message says: <b>${esc(cur.plain)}</b><div style="margin-top:10px"><button class="btn sun" id="nextBtn">Next secret ▶</button></div>`;
+  $('nextBtn').onclick=newPuzzle;
+}
+function check(){
+  if(lettersOnly($('ans').value)===lettersOnly(cur.plain)) return win();
+  const a=lettersOnly($('ans').value), p=lettersOnly(cur.plain); let k=0; while(k<a.length&&k<p.length&&a[k]===p[k]) k++;
+  $('fb').innerHTML=`<span class="no">Not quite yet.</span> `+(k>=3?`Your first ${k} letters are right. Keep going!`:'Check your letters and try again. Need help? Press 💡 Hint.');
+}
+newPuzzle();
+
+// ---------- send ----------
+let sShift=5, sDecode=false;
+function updateSend(){ $('sShift').textContent=sShift; $('sendOut').textContent=shiftText($('sendIn').value, sDecode?-sShift:sShift); $('flipBtn').textContent=sDecode?'🔁 Encode instead':'🔁 Decode instead'; }
+$('sMinus').onclick=()=>{ sShift=(sShift+24)%25+1; updateSend(); };
+$('sPlus').onclick=()=>{ sShift=sShift%25+1; updateSend(); };
+$('sendIn').oninput=updateSend; $('flipBtn').onclick=()=>{ sDecode=!sDecode; updateSend(); };
+$('copyBtn').onclick=async()=>{ try{ await navigator.clipboard.writeText($('sendOut').textContent); toast('Copied!'); }catch(e){ const r=document.createRange(); r.selectNodeContents($('sendOut')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press Ctrl+C to copy.'); } };
+updateSend();
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
+  ['wheel','puzzles','send'].forEach(k=>$('tab-'+k).hidden=k!==t.dataset.tab);
+});
+
+// ---------- lessons ----------
+function showTab(k){ document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===k)); ['wheel','puzzles','send'].forEach(t=>$('tab-'+t).hidden=t!==k); }
+setupStart('codebreakers-lessons', ()=>[
+  { enter:()=>{ showTab('wheel'); shift=0; $('wheelIn').value=''; updateWheel(); },
+    say:'This is a <b>code wheel</b>. Right now every letter matches. Press the <b>▶</b> button to turn the inside wheel.',
+    target:'#plus', check:()=>shift>0, done:'The inside letters moved! Now each letter has a <b>secret letter</b>.' },
+  { say:'Keep turning until the letter in the yellow box under <b>A</b> is <b>D</b>.', target:'#plus', check:()=>shift===3,
+    hint:'Press ▶ until the big number in the middle says 3. Went too far? Press ◀.', done:'That’s a <b>shift of 3</b>. A becomes D, B becomes E, C becomes F.' },
+  { say:'Now type <b>CAT</b> in the box. Watch it turn into secret code!', target:'#wheelIn',
+    check:()=>$('wheelIn').value.trim().toUpperCase()==='CAT', hint:'Click the white box and type C, A, T.',
+    done:'CAT became <b>FDW</b>! Only someone who knows the shift can read it.' },
+  { enter:()=>{ showTab('puzzles'); level=1; forced={word:'GOOD',shift:3}; newPuzzle(); },
+    say:'A friend sent you a secret word! Use the helper: find each secret letter on top, then type the real letter under it.',
+    target:'#tiles', check:()=>solved, hint:'J is on the top row. Under it is G. Type G in the first box.', hintAfter:25000,
+    done:'You cracked your first code! 🔓' },
+  { enter:()=>{ level=2; forced={word:R.pick(['PIZZA','ROBOT','TIGER','CANDY']),shift:R.int(2,7)}; newPuzzle(); },
+    say:'Uh oh, this time nobody told you the shift! Slide the <b>Shift</b> slider until the green letters spell a real word.',
+    target:'#trySlider', check:()=>solved, hint:()=>`Slide to ${cur.shift}. Then type the real letters in the boxes.`, hintAfter:30000,
+    done:'You’re a real code breaker! 🕵️' },
+  { say:'You finished the lessons! Try harder levels in <b>Crack the code</b>, or write your own secret in <b>Send a secret</b>.' },
+]);
+
+</script>
+</body>
+</html>
